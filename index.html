@@ -222,8 +222,8 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
         <span><i style="--c:var(--musgo)"></i>siembra óptima</span>
         <span><i class="o" style="--c:var(--acero)"></i>espora estimada</span>
         <span><i style="--c:var(--musgo-tenue)"></i>siembra extendida</span>
-        <span><i style="--c:var(--acero-tenue)"></i>latencia</span>
-        <span><i style="--c:var(--acero-medio)"></i>latencia profunda</span>
+        <span><i style="--c:var(--acero-tenue)"></i>latencia aventurera</span>
+        <span><i style="--c:var(--acero-medio)"></i>latencia estimada</span>
         <span><i style="--c:var(--acero)"></i>ventana de intra-acción</span>
       </div>
 
@@ -270,12 +270,12 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
           <dd>Fórmula antigua de calendario: primer día de siembra = ciclo más corto − 18; último día de siembra = ciclo más largo − 11. Pide al menos 6 ciclos observados; con menos se muestra como provisional.</dd>
           <dt>Siembra extendida</dt>
           <dd>Margen alrededor de la ventana de siembra, por si la espora se adelanta o se atrasa. Une los días del protocolo clásico con la ventana estimada abierta a ±2 días.</dd>
-          <dt>Latencia</dt>
-          <dd>Días del ciclo que quedan fuera de la siembra extendida: ni el protocolo clásico ni la estimación esperan que una siembra prenda. Los días de muda anteriores a la ventana también son de latencia, aunque se dibujen como muda.</dd>
-          <dt>Latencia profunda</dt>
-          <dd>Tramo final de la latencia: desde 4 días después de la espora más tardía plausible hasta la muda prevista. Es la zona donde es menos probable que una siembra prenda, pero no es imposible: si la espora se atrasa ese ciclo, la zona queda mal puesta y el sistema no lo sabe.</dd>
+          <dt>Latencia aventurera</dt>
+          <dd>Los días que apenas quedan fuera de la siembra extendida: los primeros del ciclo (los de muda y alguno justo después) y los dos o tres que siguen a la siembra. Ni el protocolo clásico ni la estimación esperan que una siembra prenda, pero es la latencia con menos margen: basta que la espora se adelante o se atrase un poco para que deje de serlo.</dd>
+          <dt>Latencia estimada</dt>
+          <dd>El tramo que sigue: empieza 4 días después de la espora más tardía plausible. Ya hay varios días de margen, así que es más firme que la aventurera. Sigue siendo una estimación: si la espora se atrasa ese ciclo, la zona queda mal puesta y el sistema no lo sabe.</dd>
           <dt>Ventana de intra-acción</dt>
-          <dd>Los 3 últimos días de la latencia profunda, justo antes de la muda prevista. Es lo más firme que el calendario puede dar, porque para entonces casi cualquier atraso razonable de la espora ya quedó atrás. Tiene el mismo límite que el resto: si la muda termina llegando tarde, la ventana estaba mal puesta. Si los ciclos son muy variables puede no aparecer.</dd>
+          <dd>Los 3 últimos días antes de la muda prevista. Es lo más firme que el calendario puede dar, porque para entonces casi cualquier atraso razonable de la espora ya quedó atrás. Tiene el mismo límite que el resto: si la muda termina llegando tarde, la ventana estaba mal puesta. Si los ciclos son muy variables puede no aparecer.</dd>
           <dt>Fase de carga y fase de reposo</dt>
           <dd>La carga va del fin de la muda a la espora; el reposo, de la espora a la muda siguiente.</dd>
           <dt>Tramo fijo</dt>
@@ -369,8 +369,8 @@ function cicloDesde(ini, m, aj){
     clasicoA, clasicoB, extA, extB,
     latA: extA > ini ? [ini, extA - 1] : null,               // latencia antes de la siembra extendida
     latB: extB < fin ? [extB + 1, fin] : null,               // latencia después
-    prof: profA <= fin ? [profA, fin] : null,                // latencia profunda
-    intra: profA <= fin ? [Math.max(profA, fin - 2), fin] : null   // ventana de intra-acción: últimos 3 días, siempre dentro de la profunda
+    prof: profA <= fin ? [profA, fin] : null,                // latencia estimada
+    intra: profA <= fin ? [Math.max(profA, fin - 2), fin] : null   // ventana de intra-acción: últimos 3 días, siempre dentro de la estimada
   };
 }
 
@@ -458,11 +458,11 @@ function zonas(estado, m){
 
 const ETIQUETA = { muda: 'muda observada', prevista: 'muda prevista', espora: 'espora estimada',
   optima: 'siembra óptima', siembra: 'ventana de siembra', extendida: 'siembra extendida',
-  latencia: 'latencia', profunda: 'latencia profunda', intra: 'ventana de intra-acción' };
+  latencia: 'latencia aventurera', profunda: 'latencia estimada', intra: 'ventana de intra-acción' };
 
 // Barra de estado: en qué zona está hoy, cuántos días le quedan y qué zona viene después.
 const DE_ZONA = { muda: 'de la muda', prevista: 'de la muda prevista, sin registrar', extendida: 'de siembra extendida',
-  siembra: 'de la ventana de siembra', optima: 'de siembra óptima', latencia: 'de latencia', profunda: 'de latencia profunda', intra: 'de la ventana de intra-acción' };
+  siembra: 'de la ventana de siembra', optima: 'de siembra óptima', latencia: 'de latencia aventurera', profunda: 'de latencia estimada', intra: 'de la ventana de intra-acción' };
 function estadoHoy(m, z, hoy){
   if (m.vacio) return null;
   if (m.atraso) return { t: 'atraso', etq: 'muda atrasada', sig: null, dias: m.atraso };
@@ -663,6 +663,10 @@ if (typeof document !== 'undefined') (function(){
         : m.faltan > 0 ? 'en ' + plural(m.faltan, 'día')
         : m.faltan === 0 ? 'esperada hoy' : 'esperada hace ' + plural(-m.faltan, 'día') + ', aún dentro del rango';
       const rango = m.sigA !== m.sigB ? ' <small>rango ' + rangoTxt(m.sigA, m.sigB) + '</small>' : '';
+      // tramos sin solaparse: aventurera (tras la siembra), estimada, intra-acción
+      const tramo = (a, b) => a <= b ? [a, b] : null;
+      const avent = c.latB ? tramo(c.latB[0], c.prof ? c.prof[0] - 1 : c.latB[1]) : null;
+      const estim = c.prof ? tramo(c.prof[0], c.intra ? c.intra[0] - 1 : c.prof[1]) : null;
       const provisional = m.n ? '' : ' <small>(supuesto hasta tener dos registros)</small>';
       $('hoy').innerHTML =
         '<p class="grande">Día ' + m.dia + '</p>' +
@@ -673,8 +677,8 @@ if (typeof document !== 'undefined') (function(){
         '<dt>Espora est.</dt><dd>' + fechaTxt(c.espora) + ' <small>día ' + (c.espora - c.ini + 1) + '</small></dd>' +
         '<dt>Siembra extendida</dt><dd>' + rangoTxt(c.extA, c.extB) + '</dd>' +
         '<dt>Protocolo clásico</dt><dd>' + rangoTxt(c.clasicoA, c.clasicoB) + ' <small>días ' + (c.clasicoA - c.ini + 1) + '–' + (c.clasicoB - c.ini + 1) + '</small></dd>' +
-        '<dt>Latencia</dt><dd>' + ([c.latA, c.latB].filter(Boolean).map(r => rangoTxt(r[0], r[1])).join(' y ') || 'ningún día') + '</dd>' +
-        '<dt>Latencia profunda</dt><dd>' + (c.prof ? rangoTxt(c.prof[0], c.prof[1]) : 'ningún día') + '</dd>' +
+        '<dt>Lat. aventurera</dt><dd>' + ([c.latA, avent].filter(Boolean).map(r => rangoTxt(r[0], r[1])).join(' y ') || 'ningún día') + '</dd>' +
+        '<dt>Lat. estimada</dt><dd>' + (estim ? rangoTxt(estim[0], estim[1]) : 'ningún día') + '</dd>' +
         '<dt>Intra-acción</dt><dd>' + (c.intra ? rangoTxt(c.intra[0], c.intra[1]) : 'ningún día') + '</dd>' +
         '</dl>' +
         (m.clasicoFirme ? '' : '<p class="nota" style="margin-top:10px">Protocolo clásico provisional: pide al menos 6 ciclos observados y hay ' + m.n + '.</p>');
