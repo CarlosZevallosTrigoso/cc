@@ -69,9 +69,11 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .d{position:relative;height:var(--fila);border:0;border-radius:0;background:none;padding:0;margin:0;
   cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
 .d.par{background:var(--tenue)}
-.z{position:absolute;left:0;right:0;top:10px;bottom:10px;pointer-events:none}
+.z{position:absolute;left:0;right:0;top:15px;bottom:6px;pointer-events:none}
 .n{position:relative;display:flex;align-items:center;justify-content:center;
-  width:30px;height:30px;border-radius:50%;font-size:13px}
+  width:30px;height:30px;border-radius:50%;font-size:13px;margin-top:9px}
+/* marcas sobre la banda: ! marea posible, ★ intra-acción, × siembra */
+.k{position:absolute;top:1px;right:5px;font-size:11px;line-height:13px;font-weight:700;letter-spacing:2px;color:var(--tinta);pointer-events:none}
 .m{position:absolute;top:2px;left:0;right:0;font-size:9px;line-height:9px;color:var(--tinta);font-weight:600;
   text-transform:uppercase;letter-spacing:.08em;pointer-events:none}
 /* separador de mes: línea escalonada sobre la primera semana de cada mes */
@@ -141,6 +143,7 @@ small,.nota{color:var(--gris);font-size:12px}
 .leyenda{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px}
 .leyenda span{display:flex;align-items:center;gap:8px}
 .leyenda i{flex:none;width:22px;height:12px;border-radius:99px;background:var(--c)}
+.leyenda .g{flex:none;width:22px;text-align:center;font-size:13px}
 .leyenda i.o{width:14px;height:14px;margin:0 4px}
 .reg{width:100%;border-collapse:collapse;font-size:13px}
 .reg th{font-weight:400;color:var(--gris);text-align:left;font-size:11px;padding:0 8px 4px 0}
@@ -166,7 +169,8 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
   .app{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr) 400px}
   #cal{padding-bottom:120px}
   .n{width:36px;height:36px;font-size:14px}
-  .z{top:12px;bottom:12px}
+  .z{top:17px;bottom:8px}
+  .k{font-size:12px;right:8px}
   #barra,.cerrar{display:none}
   .escritorio{display:flex}
   #lado{display:block;position:sticky;top:0;height:100vh;overflow:auto;border-left:1px solid var(--linea);padding:16px 22px 40px}
@@ -230,6 +234,9 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
         <span><i style="--c:var(--acero-tenue)"></i>latencia aventurera</span>
         <span><i style="--c:var(--acero-medio)"></i>latencia estimada</span>
         <span><i style="--c:var(--acero)"></i>ventana de intra-acción</span>
+        <span><b class="g">×</b>día de siembra</span>
+        <span><b class="g">★</b>día de intra-acción</span>
+        <span><b class="g">!</b>marea posible</span>
       </div>
 
       <h2>Estadísticas</h2>
@@ -281,6 +288,10 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
           <dd>El tramo que sigue: empieza 4 días después de la espora más tardía plausible. Ya hay varios días de margen, así que es más firme que la aventurera. Sigue siendo una estimación: si la espora se atrasa ese ciclo, la zona queda mal puesta y el sistema no lo sabe.</dd>
           <dt>Ventana de intra-acción</dt>
           <dd>Los 3 últimos días antes de la muda prevista. Es lo más firme que el calendario puede dar, porque para entonces casi cualquier atraso razonable de la espora ya quedó atrás. Tiene el mismo límite que el resto: si la muda termina llegando tarde, la ventana estaba mal puesta. Si los ciclos son muy variables puede no aparecer.</dd>
+          <dt>Marea posible ( ! )</dt>
+          <dd>Los 7 días previos a cada muda, en los que el organismo puede mostrar cambios de ánimo y de energía. Es orientativo: no ocurre en todos los ciclos ni con la misma fuerza, y pasa al llegar la muda.</dd>
+          <dt>Marcas × y ★</dt>
+          <dd>La × señala los días de la ventana de siembra, incluidos los de siembra óptima y el de la espora. La ★ señala los días de la ventana de intra-acción.</dd>
           <dt>Probabilidad de siembra</dt>
           <dd>El porcentaje que aparece en la barra de estado y en la ficha de cada día: la probabilidad media de que una siembra aislada prenda ese día del ciclo. Sale de una tabla publicada, hecha con muchos organismos de ciclo regular; no es una medición de este. Va de 0,1 % al inicio del ciclo a cerca de 10 % en la víspera de la espora. Tres cuidados: es por una sola siembra (repetidas, el riesgo se acumula: 5 % diez veces ronda el 40 %); es un promedio, así que un ciclo concreto puede estar muy por encima; y para ciclos que no son de 28 días la tabla se desplaza según la espora estimada, lo cual es una aproximación.</dd>
           <dt>Fase de carga y fase de reposo</dt>
@@ -460,6 +471,10 @@ function zonas(estado, m){
     estimado(p, x);
   });
   z.forEach((o, d) => { o.ini = !z.has(d - 1); o.fin = !z.has(d + 1); });
+  // marea posible: los 7 días previos a cada muda (observada en ciclos cerrados, prevista en los demás)
+  z.marea = new Set();
+  m.f.forEach((a, i) => { const b = m.f[i + 1]; if (b !== undefined && !m.esAtipico(b - a)) for (let d = Math.max(a, b - 7); d < b; d++) z.marea.add(d); });
+  [m.actual].concat(m.proximos).forEach(p => { for (let d = Math.max(p.ini, p.fin - 6); d <= p.fin; d++) z.marea.add(d); });
   return z;
 }
 
@@ -572,7 +587,7 @@ if (typeof document !== 'undefined') (function(){
         const base = ((d.getUTCFullYear() * 12 + d.getUTCMonth()) % 2 ? ' par' : '') +
           (dia <= 7 ? ' sup' : '') + (dia === 1 && i > 0 ? ' izq' : '');
         h += '<button class="d' + base + '" data-d="' + n + '" data-b="d' + base + '">' +
-          '<span class="z"></span>' + (dia === 1 ? '<span class="m">' + MESES[d.getUTCMonth()] + '</span>' : '') +
+          '<span class="z"></span><span class="k"></span>' + (dia === 1 ? '<span class="m">' + MESES[d.getUTCMonth()] + '</span>' : '') +
           '<span class="n">' + dia + '</span></button>';
       }
       h += '</div>';
@@ -591,7 +606,11 @@ if (typeof document !== 'undefined') (function(){
       if (d === sel) cls += ' sel';
       if (z) cls += ' z-' + z.t + (z.ini ? ' ini' : '') + (z.fin ? ' fin' : '') + (z.lej ? ' lej' : '') + (z.obs ? ' obs' : '');
       if (c.className !== cls) c.className = cls;
-      const etq = fechaTxt(d, true) + (z ? ', ' + ETIQUETA[z.t] : '') + (d === HOY ? ', hoy' : '');
+      const mar = Z.marea && Z.marea.has(d);
+      const marca = (mar ? '!' : '') + (z && z.t === 'intra' ? '★' : z && (z.t === 'siembra' || z.t === 'optima' || z.t === 'espora') ? '×' : '');
+      const k = c.children[1];
+      if (k.textContent !== marca) k.textContent = marca;
+      const etq = fechaTxt(d, true) + (z ? ', ' + ETIQUETA[z.t] : '') + (mar ? ', marea posible' : '') + (d === HOY ? ', hoy' : '');
       if (c.getAttribute('aria-label') !== etq) c.setAttribute('aria-label', etq);
     }
   }
@@ -642,6 +661,7 @@ if (typeof document !== 'undefined') (function(){
     const info = infoDia(sel, estado, M, Z, HOY);
     const registrado = estado.registros.includes(aISO(sel));
     let linea = info ? 'día ' + info.dia + ' del ciclo' + (info.pred ? ' previsto' : '') + ' · ' + info.etq + ' · siembra ≈ ' + pct(info.prob) : 'sin datos para este día';
+    if (info && Z.marea && Z.marea.has(sel)) linea += ' · marea posible';
     if (sel === HOY) linea = 'hoy · ' + linea;
     const botones = registrado ? '<button class="b" data-acc="borrar">Borrar este registro</button>'
       : sel <= HOY ? '<button class="b pri" data-acc="registrar">Registrar muda este día</button>'
@@ -671,7 +691,7 @@ if (typeof document !== 'undefined') (function(){
       $('be-a').textContent = e.etq;
       const muda = m.faltan > 0 ? 'próxima muda en <b>' + plural(m.faltan, 'día') + '</b>' : m.faltan === 0 ? 'muda esperada <b>hoy</b>' : 'muda esperada hace ' + plural(-m.faltan, 'día');
       $('be-b').innerHTML = e.t === 'atraso' ? 'lleva <b>' + plural(e.dias, 'día') + '</b> de atraso'
-        : (e.dura > 1 && e.t !== 'nada' ? 'dura ' + plural(e.dura, 'día') + ' · ' : '') +
+        : (Z.marea && Z.marea.has(HOY) ? '<b>! marea posible</b> · ' : '') + (e.dura > 1 && e.t !== 'nada' ? 'dura ' + plural(e.dura, 'día') + ' · ' : '') +
           (e.sig ? 'sigue: ' + e.sig + ', en <b>' + plural(e.dias, 'día') + '</b> · ' : '') + muda;
       const ih = infoDia(HOY, estado, m, Z, HOY);
       $('be-p').textContent = ih ? '≈ ' + pct(ih.prob) : '—';
