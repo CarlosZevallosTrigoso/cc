@@ -9,7 +9,7 @@
 :root{
   --fondo:#ffffff; --tinta:#111111; --gris:#6f6f6a; --linea:#e2e2dc; --tenue:#f7f7f3;
   --musgo:#586a45; --musgo-claro:#8fa676; --musgo-tenue:#e4ebda;
-  --acero:#4f6b82; --acero-tenue:#dbe4ec; --naranja:#b06a36;
+  --acero:#4f6b82; --acero-tenue:#dbe4ec; --acero-medio:#a9bdcd; --naranja:#b06a36;
   --raya:repeating-linear-gradient(135deg,rgba(176,106,54,.42) 0 4px,rgba(176,106,54,.14) 4px 8px);
   --fila:54px; --bajo:env(safe-area-inset-bottom,0px);
 }
@@ -25,7 +25,7 @@ button,input{font:inherit;color:inherit}
   border-bottom:1px solid var(--linea);padding-top:env(safe-area-inset-top,0px)}
 .cab1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px 0}
 h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
-#estado{font-size:12px;text-align:right}
+#estado{font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cab2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 16px 6px}
 #mes{font-size:22px;font-weight:600;letter-spacing:-.01em}
 #fuente{font-size:11px;color:var(--gris)}
@@ -41,17 +41,25 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .z{position:absolute;left:0;right:0;top:10px;bottom:10px;pointer-events:none}
 .n{position:relative;display:flex;align-items:center;justify-content:center;
   width:30px;height:30px;border-radius:50%;font-size:13px}
-.m{position:absolute;top:0;left:0;right:0;font-size:9px;line-height:10px;color:var(--gris);
+.m{position:absolute;top:2px;left:0;right:0;font-size:9px;line-height:9px;color:var(--tinta);font-weight:600;
   text-transform:uppercase;letter-spacing:.08em;pointer-events:none}
+/* separador de mes: línea escalonada sobre la primera semana de cada mes */
+.d.sup::before{content:"";position:absolute;top:0;left:0;right:0;border-top:1.5px solid var(--tinta);pointer-events:none}
+.d.izq::after{content:"";position:absolute;top:0;bottom:0;left:0;border-left:1.5px solid var(--tinta);pointer-events:none}
+.sen .n::before{content:"";position:absolute;top:0;right:0;width:8px;height:8px;border-radius:50%;
+  background:var(--acero);border:1.5px solid #fff}
 .pas .n{color:#9a9a94}
 .z-regla .z{background:var(--naranja)}
 .z-regla .n{color:#fff;font-weight:600}
 .z-prev .z{background:var(--raya)}
 .z-amplia .z{background:var(--musgo-tenue)}
 .z-infertil .z{background:var(--acero-tenue)}
+.z-min .z{background:var(--acero-medio)}
+.z-post .z{background:var(--acero)}
+.z-post .n{color:#fff}
 .z-fertil .z{background:var(--musgo-claro)}
 .z-pico .z,.z-ovu .z{background:var(--musgo)}
-.z-prev .n,.z-amplia .n,.z-fertil .n,.z-infertil .n{color:var(--tinta)}
+.z-prev .n,.z-amplia .n,.z-fertil .n,.z-infertil .n,.z-min .n{color:var(--tinta)}
 .z-pico .n{color:#fff}
 .z-ovu .n{background:var(--acero);color:#fff;font-weight:600}
 .ini .z{left:4px;border-top-left-radius:99px;border-bottom-left-radius:99px}
@@ -67,6 +75,7 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .b{border:1px solid var(--tinta);border-radius:2px;background:var(--fondo);padding:9px 12px;min-height:42px;cursor:pointer}
 .b.pri{background:var(--tinta);color:var(--fondo)}
 .b.suave{border-color:var(--linea);color:var(--gris)}
+.b.ch{min-height:36px;padding:6px 10px;font-size:12px}
 .b:focus-visible,h1:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--acero);outline-offset:2px}
 .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
@@ -169,6 +178,8 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
         <span><i class="o" style="--c:var(--acero)"></i>ovulación estimada</span>
         <span><i style="--c:var(--musgo-tenue)"></i>ventana amplia</span>
         <span><i style="--c:var(--acero-tenue)"></i>infértil (ritmo)</span>
+        <span><i style="--c:var(--acero-medio)"></i>riesgo mínimo</span>
+        <span><i style="--c:var(--acero)"></i>postovulación con señal</span>
       </div>
 
       <h2>Estadísticas</h2>
@@ -200,11 +211,13 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
           <li><b>Método del ritmo:</b> primer día fértil = ciclo más corto − 18; último día fértil = ciclo más largo − 11, sobre los últimos 12 ciclos. Pide al menos 6 ciclos registrados; con menos se muestra como provisional.</li>
           <li><b>Ventana amplia:</b> une el rango fértil del ritmo con la ventana estimada abierta a una fase lútea de ±2 días y a la variación de ciclo observada. Solo se dibuja en el ciclo actual y los futuros.</li>
           <li><b>Infértil:</b> los días del ciclo que quedan fuera de la ventana amplia. Es algo más estricto que el ritmo puro: un día solo se marca infértil si tanto la regla del ritmo como la estimación propia lo dejan fuera. Los días de regla anteriores a la ventana también cuentan como infértiles para el método, aunque se dibujen como regla.</li>
+          <li><b>Riesgo mínimo:</b> zona de calendario más estrecha que la infértil: empieza 4 días después de la ovulación más tardía plausible y llega hasta la regla esperada. Reduce el riesgo; no lo elimina, porque el calendario no ve una ovulación que ese mes se retrase.</li>
+          <li><b>Postovulación con señal:</b> se marca cuando registras una señal de que la ovulación ocurrió. Con el tercer día seguido de temperatura basal alta, la zona empieza al día siguiente. Con un test de LH positivo empieza 5 días después, porque el test anuncia la ovulación (llega entre 1 y 3 días después) pero no la confirma. Si hay las dos señales en un ciclo, manda la temperatura. La zona dura hasta la regla siguiente y la ovulación de ese ciclo se dibuja según la señal, no según el calendario.</li>
           <li><b>Proyección:</b> 12 ciclos hacia adelante; del séptimo en adelante se dibujan más tenues porque la incertidumbre se acumula.</li>
           <li><b>Regularidad y frecuencia:</b> criterios FIGO 2018: frecuencia normal de 24 a 38 días; regular si la diferencia entre el ciclo más corto y el más largo es ≤ 7 días (≤ 9 entre 18–25 y 42–45 años).</li>
           <li><b>Días Fijos:</b> el método de Días Fijos (días 8 a 19) solo aplica si todos los ciclos duran entre 26 y 32 días.</li>
         </ul>
-        <p><b>Límite principal:</b> con solo fechas de regla no se detecta la ovulación, se infiere. Incluso en ciclos regulares el día de ovulación varía de un ciclo a otro (Wilcox et al. 2000), así que esto sirve para orientarse y para buscar embarazo, pero no es fiable por sí solo como método anticonceptivo. Para confirmar la ovulación hacen falta tests de LH, temperatura basal o moco cervical. No sustituye la consulta médica.</p>
+        <p><b>Límite principal:</b> con solo fechas de regla no se detecta la ovulación, se infiere. Incluso en ciclos regulares el día de ovulación varía de un ciclo a otro (Wilcox et al. 2000), así que esto sirve para orientarse y para buscar embarazo, pero no es fiable por sí solo como método anticonceptivo. Ninguna zona de este calendario significa riesgo cero de embarazo; la más sólida es la postovulación con señal de temperatura. Para confirmar la ovulación hacen falta tests de LH, temperatura basal o moco cervical. No sustituye la consulta médica.</p>
         <p class="nota">Wilcox, Weinberg y Baird, N Engl J Med 1995;333:1517. · Wilcox, Dunson y Baird, BMJ 2000;321:1259. · Bull et al., npj Digit Med 2019;2:83. · Munro, Critchley y Fraser (FIGO), Int J Gynaecol Obstet 2018;143:393.</p>
       </details>
     </div>
@@ -259,16 +272,39 @@ function normalizar(obj){
   const reg = obj && Array.isArray(obj.registros) ? obj.registros : [];
   const nums = [...new Set(reg.map(aNum).filter(n => n !== null))].sort((a, b) => a - b);
   const aj = (obj && obj.ajustes) || {};
+  const sen = new Map();                                     // una señal por día; tipo 'lh' o 'temp'
+  (obj && Array.isArray(obj.senales) ? obj.senales : []).forEach(x => {
+    const n = x ? aNum(x.fecha) : null;
+    if (n !== null && (x.tipo === 'lh' || x.tipo === 'temp')) sen.set(n, x.tipo);
+  });
   return {
     registros: nums.map(aISO),
+    senales: [...sen.keys()].sort((a, b) => a - b).map(n => ({ fecha: aISO(n), tipo: sen.get(n) })),
     ajustes: { faseLutea: entero(aj.faseLutea, 14, 10, 16), duracionSangrado: entero(aj.duracionSangrado, 5, 1, 10) }
   };
 }
 function serializar(estado, hoy){
-  return JSON.stringify({ version: 1, actualizado: aISO(hoy), ajustes: estado.ajustes, registros: estado.registros }, null, 2) + '\n';
+  return JSON.stringify({ version: 1, actualizado: aISO(hoy), ajustes: estado.ajustes, registros: estado.registros, senales: estado.senales }, null, 2) + '\n';
 }
 function igual(a, b){
-  return JSON.stringify([a.registros, a.ajustes]) === JSON.stringify([b.registros, b.ajustes]);
+  return JSON.stringify([a.registros, a.ajustes, a.senales]) === JSON.stringify([b.registros, b.ajustes, b.senales]);
+}
+
+// Señal de ovulación registrada dentro del ciclo [ini, sig). Si hay de los dos tipos manda la temperatura,
+// que confirma la ovulación; el test de LH solo la anuncia.
+//   lh:   test positivo el día d  -> ovulación hacia d+1, zona postovulatoria desde d+5
+//   temp: tercer día alto el día d -> ovulación hacia d-3, zona postovulatoria desde d+1
+function senalDe(estado, ini, sig){
+  let s = null;
+  estado.senales.forEach(x => {
+    const d = aNum(x.fecha);
+    if (d < ini || d >= sig) return;
+    if (!s || (x.tipo === 'temp' && s.tipo === 'lh')) s = { d, tipo: x.tipo };
+  });
+  if (!s) return null;
+  s.ovu = Math.max(ini, s.tipo === 'lh' ? s.d + 1 : s.d - 3);
+  s.desde = s.tipo === 'lh' ? s.d + 5 : s.d + 1;
+  return s;
 }
 
 // Fechas clave de un ciclo que empieza en `ini`. El día k del ciclo es ini + k - 1.
@@ -284,7 +320,9 @@ function cicloDesde(ini, m, aj){
   const ampliaA = Math.min(ritmoA, Math.max(ini, ovuA - 5));
   const ampliaB = Math.max(ritmoB, ovu, ovuB);
   const fin = ini + m.L - 1;
+  const minA = Math.max(ampliaB + 1, ovuB + 4);              // 4 días después de la ovulación más tardía plausible
   return {
+    minR: minA <= fin ? [minA, fin] : null,                  // riesgo mínimo por calendario
     ini, fin, sig: ini + m.L,
     reglaFin: ini + aj.duracionSangrado - 1,
     ovu, fertilA: Math.max(ini, ovu - 5), fertilB: ovu, picoA: Math.max(ini, ovu - 2),
@@ -318,6 +356,8 @@ function modelo(estado, hoy){
   m.ultimo = f[f.length - 1];
   m.actual = cicloDesde(m.ultimo, m, aj);
   m.sig = m.actual.sig;
+  m.hoy = hoy;
+  m.senalActual = senalDe(estado, m.ultimo, Infinity);
   m.sigA = m.ultimo + m.min; m.sigB = m.ultimo + m.max;
   m.dia = hoy - m.ultimo + 1;
   m.faltan = m.sig - hoy;
@@ -325,6 +365,7 @@ function modelo(estado, hoy){
   const c = m.actual;
   m.fase = m.retraso ? 'retraso'
     : hoy <= c.reglaFin ? 'menstruación'
+    : m.senalActual && hoy >= m.senalActual.desde ? 'postovulación con señal'
     : hoy === c.ovu ? 'ovulación estimada'
     : hoy >= c.fertilA && hoy < c.ovu ? 'ventana fértil'
     : hoy < c.fertilA ? 'fase folicular'
@@ -336,7 +377,7 @@ function modelo(estado, hoy){
 }
 
 // Mapa día → zona para pintar el calendario. Si dos zonas coinciden gana la de mayor rango.
-const RANGO = { infertil: 0, amplia: 1, fertil: 2, pico: 3, ovu: 4, prev: 5, regla: 6 };
+const RANGO = { infertil: 0, min: 0.5, amplia: 1, fertil: 2, pico: 3, ovu: 4, post: 4.5, prev: 5, regla: 6 };
 function zonas(estado, m){
   const z = new Map(), aj = estado.ajustes;
   if (m.vacio) return z;
@@ -352,17 +393,29 @@ function zonas(estado, m){
     const b = m.f[i + 1];
     banda(a, Math.min(a + aj.duracionSangrado - 1, b === undefined ? Infinity : b - 1), 'regla', {});
     z.get(a).reg = true;
-    if (b !== undefined && !m.esAtipico(b - a)) fertil(b - aj.faseLutea - 1, a, {});
+    if (b === undefined) return;
+    const s = senalDe(estado, a, b);
+    if (s) { fertil(s.ovu, a, {}); if (s.desde < b) banda(s.desde, b - 1, 'post', { tipo: s.tipo }); }
+    else if (!m.esAtipico(b - a)) fertil(b - aj.faseLutea - 1, a, {});
   });
   // ciclo en curso
   const infertil = (p, x) => {
     if (p.infA) banda(p.infA[0], p.infA[1], 'infertil', x);
     if (p.infB) banda(p.infB[0], p.infB[1], 'infertil', x);
+    if (p.minR) banda(p.minR[0], p.minR[1], 'min', x);
   };
-  const c = m.actual;
-  infertil(c, { pred: true });
-  banda(c.ampliaA, c.ampliaB, 'amplia', { pred: true });
-  fertil(c.ovu, c.ini, { pred: true });
+  const c = m.actual, sc = m.senalActual;
+  if (sc) {
+    // con señal este ciclo, la ovulación sale de la señal y no del calendario
+    if (c.infA) banda(c.infA[0], Math.min(c.infA[1], sc.ovu - 6), 'infertil', { pred: true });
+    banda(Math.max(c.ini, Math.min(c.ampliaA, sc.ovu - 5)), sc.desde - 1, 'amplia', { pred: true });
+    fertil(sc.ovu, c.ini, {});
+    banda(sc.desde, Math.max(c.fin, m.hoy), 'post', { tipo: sc.tipo });
+  } else {
+    infertil(c, { pred: true });
+    banda(c.ampliaA, c.ampliaB, 'amplia', { pred: true });
+    fertil(c.ovu, c.ini, { pred: true });
+  }
   // ciclos futuros
   m.proximos.forEach((p, i) => {
     const x = { pred: true, lej: i >= 6 };
@@ -376,7 +429,9 @@ function zonas(estado, m){
 }
 
 const ETIQUETA = { regla: 'regla registrada', prev: 'regla prevista', ovu: 'ovulación estimada',
-  pico: 'ventana fértil · mayor probabilidad', fertil: 'ventana fértil', amplia: 'ventana amplia', infertil: 'infértil según el método del ritmo' };
+  pico: 'ventana fértil · mayor probabilidad', fertil: 'ventana fértil', amplia: 'ventana amplia', infertil: 'infértil según el método del ritmo',
+  min: 'riesgo mínimo por calendario', post: 'postovulación con señal' };
+const TIPO_SENAL = { lh: 'test LH', temp: 'temperatura' };
 
 // Qué decir de un día cualquiera: día del ciclo y zona. null si queda fuera de lo calculable.
 function infoDia(d, estado, m, z, hoy){
@@ -393,7 +448,7 @@ function infoDia(d, estado, m, z, hoy){
   }
   const ovu = sig - estado.ajustes.faseLutea - 1;
   const zt = z.get(d);
-  const etq = zt ? ETIQUETA[zt.t] : d >= sig ? 'regla esperada, sin registrar' : d < ovu ? 'fase folicular' : 'fase lútea';
+  const etq = zt ? ETIQUETA[zt.t] + (zt.t === 'post' ? ' (' + TIPO_SENAL[zt.tipo] + ')' : '') : d >= sig ? 'regla esperada, sin registrar' : d < ovu ? 'fase folicular' : 'fase lútea';
   return { dia: d - ini + 1, pred, etq };
 }
 /*FIN*/
@@ -405,7 +460,7 @@ if (typeof document !== 'undefined') (function(){
   const cal = $('cal'), cab = $('cab'), det = $('detalle');
   const VACIO = normalizar({});
   let repo = VACIO, estado = VACIO, hayRepo = false, HOY = hoyNum();
-  let M = modelo(estado, HOY), Z = new Map(), sel = null;
+  let M = modelo(estado, HOY), Z = new Map(), SEN = new Set(), sel = null;
   let ini = 0, fin = 0;                       // lunes de la primera semana dibujada y de la siguiente a la última
 
   function guardarBorrador(){
@@ -428,7 +483,8 @@ if (typeof document !== 'undefined') (function(){
       h += '<div class="sem">';
       for (let i = 0; i < 7; i++) {
         const n = desde + s * 7 + i, d = new Date(n * DIA), dia = d.getUTCDate();
-        const par = (d.getUTCFullYear() * 12 + d.getUTCMonth()) % 2 ? ' par' : '';
+        const par = ((d.getUTCFullYear() * 12 + d.getUTCMonth()) % 2 ? ' par' : '') +
+          (dia <= 7 ? ' sup' : '') + (dia === 1 && i > 0 ? ' izq' : '');
         h += '<button class="d' + par + '" data-d="' + n + '" data-b="d' + par + '">' +
           '<span class="z"></span>' + (dia === 1 ? '<span class="m">' + MESES[d.getUTCMonth()] + '</span>' : '') +
           '<span class="n">' + dia + '</span></button>';
@@ -447,9 +503,10 @@ if (typeof document !== 'undefined') (function(){
       if (d < HOY && !z) cls += ' pas';
       if (d === HOY) cls += ' hoy';
       if (d === sel) cls += ' sel';
+      if (SEN.has(d)) cls += ' sen';
       if (z) cls += ' z-' + z.t + (z.ini ? ' ini' : '') + (z.fin ? ' fin' : '') + (z.lej ? ' lej' : '') + (z.reg ? ' reg' : '');
       if (c.className !== cls) c.className = cls;
-      const etq = fechaTxt(d, true) + (z ? ', ' + ETIQUETA[z.t] : '') + (d === HOY ? ', hoy' : '');
+      const etq = fechaTxt(d, true) + (z ? ', ' + ETIQUETA[z.t] : '') + (SEN.has(d) ? ', señal de ovulación' : '') + (d === HOY ? ', hoy' : '');
       if (c.getAttribute('aria-label') !== etq) c.setAttribute('aria-label', etq);
     }
   }
@@ -505,6 +562,14 @@ if (typeof document !== 'undefined') (function(){
     if (registrado) botones = '<button class="b" data-acc="borrar">Borrar este registro</button>';
     else if (sel <= HOY) botones = '<button class="b pri" data-acc="registrar">Registrar regla este día</button>';
     else botones = '<span class="nota">Solo se registran fechas de hoy o pasadas.</span>';
+    const senal = estado.senales.find(x => x.fecha === iso);
+    if (senal) {
+      linea += ' · señal: ' + TIPO_SENAL[senal.tipo];
+      botones += '<button class="b ch" data-acc="quitar-sen">Quitar señal (' + TIPO_SENAL[senal.tipo] + ')</button>';
+    } else if (sel <= HOY && !M.vacio && sel >= M.f[0]) {
+      botones += '<button class="b ch" data-acc="sen-lh">Test LH positivo</button>' +
+        '<button class="b ch" data-acc="sen-temp">3.er día de temp. alta</button>';
+    }
     det.innerHTML = '<div class="t"><span>' + fechaTxt(sel, true) + '</span><button class="x" data-acc="cerrar-det" aria-label="Cerrar">×</button></div>' +
       '<p>' + linea + '</p><div class="fila">' + botones + '</div>';
     det.hidden = false;
@@ -522,7 +587,7 @@ if (typeof document !== 'undefined') (function(){
     } else {
       const c = m.actual;
       const corto = m.retraso ? 'retraso de ' + m.retraso + ' d' : m.faltan > 0 ? 'regla en ' + m.faltan + ' d' : m.faltan === 0 ? 'regla hoy' : 'regla esperada';
-      $('estado').textContent = 'día ' + m.dia + ' · ' + m.fase + ' · ' + corto;
+      $('estado').textContent = 'día ' + m.dia + ' · ' + m.fase.replace(' con señal', '') + ' · ' + corto;
       const cuando = m.retraso ? 'retraso de ' + plural(m.retraso, 'día')
         : m.faltan > 0 ? 'en ' + plural(m.faltan, 'día')
         : m.faltan === 0 ? 'esperada hoy' : 'esperada hace ' + plural(-m.faltan, 'día') + ', aún dentro del rango';
@@ -538,7 +603,10 @@ if (typeof document !== 'undefined') (function(){
         '<dt>Ventana amplia</dt><dd>' + rangoTxt(c.ampliaA, c.ampliaB) + '</dd>' +
         '<dt>Ritmo: fértil</dt><dd>' + rangoTxt(c.ritmoA, c.ritmoB) + ' <small>días ' + (c.ritmoA - c.ini + 1) + '–' + (c.ritmoB - c.ini + 1) + '</small></dd>' +
         '<dt>Infértil</dt><dd>' + ([c.infA, c.infB].filter(Boolean).map(r => rangoTxt(r[0], r[1])).join(' y ') || 'ningún día') + '</dd>' +
+        '<dt>Riesgo mínimo</dt><dd>' + (c.minR ? rangoTxt(c.minR[0], c.minR[1]) : 'ningún día') + ' <small>por calendario</small></dd>' +
+        (m.senalActual ? '<dt>Postovulación</dt><dd>desde ' + fechaTxt(m.senalActual.desde) + ' hasta la regla <small>señal: ' + TIPO_SENAL[m.senalActual.tipo] + ', ' + fechaTxt(m.senalActual.d) + '</small></dd>' : '') +
         '</dl>' +
+        (m.senalActual ? '' : '<p class="nota" style="margin-top:10px">Sin señal de ovulación este ciclo. Para marcar la postovulación, toca el día del test de LH positivo o del tercer día seguido de temperatura alta.</p>') +
         (m.ritmoFirme ? '' : '<p class="nota" style="margin-top:10px">Ritmo provisional: el método pide al menos 6 ciclos registrados y hay ' + m.n + '.</p>') +
         (m.retraso ? '<p class="nota" style="margin-top:10px">La regla lleva ' + plural(m.retraso, 'día') + ' de retraso respecto de lo esperado. Un test de embarazo en orina ya es informativo desde el primer día de retraso.</p>' : '');
     }
@@ -570,15 +638,21 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function pintar(){
+    SEN = new Set(estado.senales.map(x => aNum(x.fecha)));
     M = modelo(estado, HOY);
     Z = zonas(estado, M);
     pintarCal(); pintarPanel(); pintarDetalle();
   }
   function cambiar(nuevo, texto){
-    estado = normalizar(nuevo);
+    estado = normalizar(Object.assign({}, estado, nuevo));   // `nuevo` puede traer solo lo que cambia
     guardarBorrador();
     pintar();
     decir(texto);
+  }
+
+  function ponerSenal(tipo){
+    if (sel === null || sel > HOY) return;
+    cambiar({ senales: estado.senales.concat({ fecha: aISO(sel), tipo }) }, 'Señal registrada: ' + TIPO_SENAL[tipo] + ', ' + fechaTxt(sel, true) + '.');
   }
 
   // ---------- acciones ----------
@@ -594,13 +668,20 @@ if (typeof document !== 'undefined') (function(){
       if (estado.registros.includes(iso)) return;
       const cerca = estado.registros.map(aNum).find(x => Math.abs(x - sel) < 10);
       if (cerca !== undefined && !confirm('Hay un registro a menos de 10 días (' + fechaTxt(cerca, true) + '). ¿Registrar de todos modos como una regla distinta?')) return;
-      cambiar({ registros: estado.registros.concat(iso), ajustes: estado.ajustes }, 'Registrado: ' + fechaTxt(sel, true) + '.');
+      cambiar({ registros: estado.registros.concat(iso) }, 'Registrado: ' + fechaTxt(sel, true) + '.');
     },
     borrar(){
       if (sel === null) return;
       const iso = aISO(sel);
       if (!confirm('¿Borrar el registro del ' + fechaTxt(sel, true) + '?')) return;
-      cambiar({ registros: estado.registros.filter(r => r !== iso), ajustes: estado.ajustes }, 'Registro borrado.');
+      cambiar({ registros: estado.registros.filter(r => r !== iso) }, 'Registro borrado.');
+    },
+    'sen-lh'(){ ponerSenal('lh'); },
+    'sen-temp'(){ ponerSenal('temp'); },
+    'quitar-sen'(){
+      if (sel === null) return;
+      const iso = aISO(sel);
+      cambiar({ senales: estado.senales.filter(x => x.fecha !== iso) }, 'Señal quitada.');
     },
     descartar(){
       if (!confirm('¿Descartar los cambios locales y volver a lo que hay en el repo?')) return;
@@ -635,7 +716,7 @@ if (typeof document !== 'undefined') (function(){
   $('titulo').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') location.reload(); };
 
   function ajuste(){
-    cambiar({ registros: estado.registros, ajustes: { faseLutea: $('lutea').value, duracionSangrado: $('sangrado').value } }, 'Ajustes actualizados.');
+    cambiar({ ajustes: { faseLutea: $('lutea').value, duracionSangrado: $('sangrado').value } }, 'Ajustes actualizados.');
   }
   $('lutea').onchange = ajuste;
   $('sangrado').onchange = ajuste;
