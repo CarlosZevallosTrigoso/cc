@@ -69,11 +69,13 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .d{position:relative;height:var(--fila);border:0;border-radius:0;background:none;padding:0;margin:0;
   cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
 .d.par{background:var(--tenue)}
-.z{position:absolute;left:0;right:0;top:15px;bottom:6px;pointer-events:none}
+.z{position:absolute;left:0;right:0;top:10px;bottom:10px;pointer-events:none}
 .n{position:relative;display:flex;align-items:center;justify-content:center;
-  width:30px;height:30px;border-radius:50%;font-size:13px;margin-top:9px}
-/* marcas sobre la banda: ! marea posible, ★ intra-acción, × siembra */
-.k{position:absolute;top:1px;right:5px;font-size:11px;line-height:13px;font-weight:700;letter-spacing:2px;color:var(--tinta);pointer-events:none}
+  width:30px;height:30px;border-radius:50%;font-size:13px}
+/* marcas junto al número: ! marea posible, ★ intra-acción, × siembra. El halo blanco las mantiene legibles sobre cualquier banda */
+.k{position:absolute;left:calc(50% + 10px);top:50%;transform:translateY(-58%);font-size:11px;line-height:1;font-weight:700;
+  color:var(--tinta);white-space:nowrap;pointer-events:none;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+.z-espora .k{left:calc(50% + 16px)}
 .m{position:absolute;top:2px;left:0;right:0;font-size:9px;line-height:9px;color:var(--tinta);font-weight:600;
   text-transform:uppercase;letter-spacing:.08em;pointer-events:none}
 /* separador de mes: línea escalonada sobre la primera semana de cada mes */
@@ -169,8 +171,9 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
   .app{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr) 400px}
   #cal{padding-bottom:120px}
   .n{width:36px;height:36px;font-size:14px}
-  .z{top:17px;bottom:8px}
-  .k{font-size:12px;right:8px}
+  .z{top:12px;bottom:12px}
+  .k{font-size:13px;left:calc(50% + 15px)}
+  .z-espora .k{left:calc(50% + 20px)}
   #barra,.cerrar{display:none}
   .escritorio{display:flex}
   #lado{display:block;position:sticky;top:0;height:100vh;overflow:auto;border-left:1px solid var(--linea);padding:16px 22px 40px}
