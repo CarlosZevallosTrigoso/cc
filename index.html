@@ -21,17 +21,19 @@ button,input{font:inherit;color:inherit}
 [hidden]{display:none !important}
 .app{max-width:760px;margin:0 auto}
 
-/* ---------- acceso: pantalla señuelo; el código se escribe sin campo visible ---------- */
-#cerrojo{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;overflow:hidden;background:var(--fondo)}
-#senuelo{margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 12px;font:12px/1.6 "Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  color:#2b2b28;white-space:pre;-webkit-user-select:none;user-select:none}
+/* ---------- acceso: pantalla señuelo; el código se teclea o se marca tocando números de línea ---------- */
+#cerrojo{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;overflow:hidden;background:var(--fondo);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;cursor:default}
+#senuelo{margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 0 12px;
+  font:12px/1.6 "Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#2b2b28;white-space:pre}
+#senuelo .fl{display:block;padding:0 12px}
 #senuelo .ln{color:#b4b4ae;display:inline-block;width:3.2em}
 #senuelo .k{color:var(--acero)}
 #senuelo .s{color:var(--naranja)}
 #senuelo .c{color:#9a9a94}
 #senuelo .f{color:var(--musgo)}
-#pin{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;
-  font-size:16px;background:transparent;color:transparent;caret-color:transparent;outline:none;cursor:default}
+@media (pointer:coarse){ #senuelo{font-size:13px;line-height:34px} }
 
 /* ---------- cabecera fija ---------- */
 #cab{position:sticky;top:0;z-index:5;background:var(--fondo);
@@ -152,10 +154,7 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
 </style>
 </head>
 <body>
-<div id="cerrojo">
-  <pre id="senuelo" aria-hidden="true"></pre>
-  <input id="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Entrada" autofocus>
-</div>
+<div id="cerrojo"><pre id="senuelo" aria-hidden="true"></pre></div>
 
 <div class="app" id="app" hidden>
   <div id="col">
@@ -722,8 +721,9 @@ if (typeof document !== 'undefined') (function(){
   };
 
   // ---------- acceso ----------
-  // La entrada muestra un listado de código inventado. No hay campo visible: se toca la pantalla
-  // (en el teléfono eso abre el teclado) y se escribe el código; cada tecla se prueba en silencio.
+  // La entrada muestra un listado de código inventado y no hay campo. El código entra de dos maneras:
+  // con teclado físico, tecleándolo; en pantalla táctil, tocando las líneas cuyo número termina en cada
+  // dígito (línea 5 = 5, línea 10 = 0, línea 13 = 3). Cada dígito se prueba en silencio.
   function senuelo(){
     let a = (Date.now() ^ 0x9e3779b9) >>> 0;
     const azar = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -757,7 +757,7 @@ if (typeof document !== 'undefined') (function(){
         else { if (nivel === 1) pon(k('return') + ' ' + id() + ';'); nivel--; pon('}'); if (nivel === 0) pon(''); }
       }
     }
-    $('senuelo').innerHTML = filas.map((t, i) => '<span class="ln">' + (i + 1) + '</span>' + t).join('\n');
+    $('senuelo').innerHTML = filas.map((t, i) => '<span class="fl" data-n="' + (i + 1) + '"><span class="ln">' + (i + 1) + '</span>' + (t || ' ') + '</span>').join('');
   }
   senuelo();
 
@@ -768,7 +768,7 @@ if (typeof document !== 'undefined') (function(){
       else red = r.status === 404 ? 'falta' : 'error';
     } catch (e) { red = 'error'; }
     // único indicio visible de un problema: una línea de comentario al inicio del listado
-    if (red !== 'ok') $('senuelo').insertAdjacentHTML('afterbegin', '<span class="c">// ' + (red === 'falta' ? 'E404' : 'ENET') + '</span>\n');
+    if (red !== 'ok') $('senuelo').insertAdjacentHTML('beforeend', '<span class="fl c">    // ' + (red === 'falta' ? 'E404' : 'ENET') + '</span>');
   }
   const lectura = leerRepo();
 
@@ -798,20 +798,26 @@ if (typeof document !== 'undefined') (function(){
     return true;
   }
 
-  let olvido = 0;
-  $('pin').addEventListener('input', () => {
-    const txt = $('pin').value.trim();
+  let tecleado = '', olvido = 0;
+  function anotar(c){
+    tecleado += c;
     clearTimeout(olvido);
-    olvido = setTimeout(() => { if (!clave) $('pin').value = ''; }, 3000);   // tras 3 s sin teclear se empieza de cero
-    intentar(txt, false);
+    olvido = setTimeout(() => { tecleado = ''; }, 5000);     // tras 5 s sin marcar nada se empieza de cero
+    intentar(tecleado, false);
+  }
+  $('cerrojo').addEventListener('click', e => {
+    const f = e.target.closest ? e.target.closest('.fl[data-n]') : null;
+    if (f) anotar(String(+f.dataset.n % 10));
   });
-  $('pin').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); intentar($('pin').value.trim(), true); }
-    else if (e.key === 'Escape') $('pin').value = '';
+  document.addEventListener('keydown', e => {
+    if (clave || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Enter') intentar(tecleado, true);
+    else if (e.key === 'Escape' || e.key === 'Backspace') tecleado = '';
+    else if (e.key.length === 1) anotar(e.key);
   });
 
   function arrancar(){
-    $('pin').blur();
+    clearTimeout(olvido); tecleado = '';
     $('cerrojo').remove();
     $('app').hidden = false;
     $('barra').hidden = false;
@@ -835,7 +841,6 @@ if (typeof document !== 'undefined') (function(){
     if (clave && hoyNum() !== HOY) { HOY = hoyNum(); pintar(); sellar(); }
   });
 
-  try { $('pin').focus(); } catch (e) {}
 })();
 </script>
 </body>
