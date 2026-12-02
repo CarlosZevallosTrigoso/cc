@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>cc</title>
+<style>
+:root{
+  --fondo:#ffffff; --tinta:#111111; --gris:#6f6f6a; --linea:#e2e2dc; --tenue:#f7f7f3;
+  --musgo:#586a45; --musgo-claro:#8fa676; --musgo-tenue:#e4ebda;
+  --acero:#4f6b82; --naranja:#b06a36;
+  --raya:repeating-linear-gradient(135deg,rgba(176,106,54,.42) 0 4px,rgba(176,106,54,.14) 4px 8px);
+  --fila:54px; --bajo:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);
+  font:14px/1.5 "Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button,input{font:inherit;color:inherit}
+.app{max-width:760px;margin:0 auto}
+
+/* ---------- cabecera fija ---------- */
+#cab{position:sticky;top:0;z-index:5;background:var(--fondo);
+  border-bottom:1px solid var(--linea);padding-top:env(safe-area-inset-top,0px)}
+.cab1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px 0}
+h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
+#estado{font-size:12px;text-align:right}
+.cab2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 16px 6px}
+#mes{font-size:22px;font-weight:600;letter-spacing:-.01em}
+#fuente{font-size:11px;color:var(--gris)}
+.dias-sem{display:grid;grid-template-columns:repeat(7,1fr);padding:0 6px 6px;
+  font-size:10px;color:var(--gris);text-align:center;letter-spacing:.1em}
+
+/* ---------- calendario continuo ---------- */
+#cal{padding:0 6px calc(150px + var(--bajo))}
+.sem{display:grid;grid-template-columns:repeat(7,1fr);height:var(--fila)}
+.d{position:relative;height:var(--fila);border:0;border-radius:0;background:none;padding:0;margin:0;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
+.d.par{background:var(--tenue)}
+.z{position:absolute;left:0;right:0;top:10px;bottom:10px;pointer-events:none}
+.n{position:relative;display:flex;align-items:center;justify-content:center;
+  width:30px;height:30px;border-radius:50%;font-size:13px}
+.m{position:absolute;top:0;left:0;right:0;font-size:9px;line-height:10px;color:var(--gris);
+  text-transform:uppercase;letter-spacing:.08em;pointer-events:none}
+.pas .n{color:#9a9a94}
+.z-regla .z{background:var(--naranja)}
+.z-regla .n{color:#fff;font-weight:600}
+.z-prev .z{background:var(--raya)}
+.z-amplia .z{background:var(--musgo-tenue)}
+.z-fertil .z{background:var(--musgo-claro)}
+.z-pico .z,.z-ovu .z{background:var(--musgo)}
+.z-prev .n,.z-amplia .n,.z-fertil .n{color:var(--tinta)}
+.z-pico .n{color:#fff}
+.z-ovu .n{background:var(--acero);color:#fff;font-weight:600}
+.ini .z{left:4px;border-top-left-radius:99px;border-bottom-left-radius:99px}
+.fin .z{right:4px;border-top-right-radius:99px;border-bottom-right-radius:99px}
+.lej .z{opacity:.45}
+.reg .n::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:#fff}
+.hoy .n{box-shadow:0 0 0 2px var(--tinta);font-weight:600}
+.sel .n{box-shadow:0 0 0 2px var(--acero)}
+.sel.hoy .n{box-shadow:0 0 0 2px var(--tinta),0 0 0 4px var(--acero)}
+.d:focus-visible{outline:2px solid var(--acero);outline-offset:-2px}
+
+/* ---------- botones ---------- */
+.b{border:1px solid var(--tinta);border-radius:2px;background:var(--fondo);padding:9px 12px;min-height:42px;cursor:pointer}
+.b.pri{background:var(--tinta);color:var(--fondo)}
+.b.suave{border-color:var(--linea);color:var(--gris)}
+.b:focus-visible,h1:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--acero);outline-offset:2px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* ---------- barra inferior (móvil y tablet vertical) ---------- */
+#barra{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;gap:8px;
+  padding:10px 12px calc(10px + var(--bajo));background:rgba(255,255,255,.96);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--linea)}
+#barra .b{flex:1}
+#barra .pri{flex:2}
+
+/* ---------- detalle del día ---------- */
+#lado{display:contents}
+#detalle{position:fixed;left:10px;right:10px;bottom:calc(74px + var(--bajo));z-index:11;
+  max-width:740px;margin:0 auto;background:var(--fondo);border:1px solid var(--tinta);border-radius:2px;
+  padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+#detalle[hidden]{display:none}
+#detalle .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+#detalle .x{border:0;background:none;font-size:20px;line-height:1;padding:2px 6px;cursor:pointer;color:var(--gris)}
+#detalle p{margin:2px 0 10px;font-size:13px}
+
+/* ---------- panel de datos ---------- */
+#panel{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;overflow:auto;
+  -webkit-overflow-scrolling:touch;background:var(--fondo);
+  padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(40px + var(--bajo))}
+#panel.abierto{display:block}
+#panel>*{max-width:560px;margin-left:auto;margin-right:auto}
+.cerrar{display:flex;justify-content:flex-end}
+.escritorio{display:none}
+h2{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gris);margin:26px 0 10px}
+.grande{font-size:26px;font-weight:600;line-height:1.2;margin:0}
+.fase{font-size:13px;margin:4px 0 12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+dt{color:var(--gris)}
+dd{margin:0}
+small,.nota{color:var(--gris);font-size:12px}
+.leyenda{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px}
+.leyenda span{display:flex;align-items:center;gap:8px}
+.leyenda i{flex:none;width:22px;height:12px;border-radius:99px;background:var(--c)}
+.leyenda i.o{width:14px;height:14px;margin:0 4px}
+#aviso{margin-top:12px;padding:10px 12px;border:1px solid var(--naranja);border-radius:2px;font-size:12px}
+#aviso[hidden]{display:none}
+#aviso button{border:1px solid var(--tinta);border-radius:2px;background:none;padding:3px 8px;margin-left:6px;font-size:12px;cursor:pointer}
+#msj{font-size:12px;color:var(--gris);min-height:18px;margin:8px 0 0}
+details{margin-top:22px;border-top:1px solid var(--linea);padding-top:12px}
+summary{cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gris)}
+details p,details li{font-size:12.5px}
+details ul{padding-left:18px}
+label{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:13px}
+input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;padding:8px 10px;background:var(--fondo)}
+
+/* ---------- escritorio y tablet horizontal ---------- */
+@media (min-width:960px){
+  :root{--fila:66px}
+  .app{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+  #cal{padding-bottom:120px}
+  .n{width:36px;height:36px;font-size:14px}
+  .z{top:12px;bottom:12px}
+  #barra,.cerrar{display:none}
+  .escritorio{display:flex}
+  #lado{display:block;position:sticky;top:0;height:100vh;overflow:auto;border-left:1px solid var(--linea);padding:16px 22px 40px}
+  #detalle{position:static;margin:0 0 4px;box-shadow:none;max-width:none}
+  #panel{display:block;position:static;padding:0;overflow:visible}
+  #panel>*{max-width:none}
+  #panel h2:first-of-type{margin-top:18px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="col">
+    <header id="cab">
+      <div class="cab1">
+        <h1 id="titulo" tabindex="0" role="button" title="Recargar">cc</h1>
+        <div id="estado" aria-live="polite">cargando…</div>
+      </div>
+      <div class="cab2"><div id="mes">&nbsp;</div><div id="fuente"></div></div>
+      <div class="dias-sem" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    </header>
+    <main id="cal" aria-label="Calendario"></main>
+  </div>
+
+  <aside id="lado">
+    <div id="detalle" hidden></div>
+    <div id="panel">
+      <div class="cerrar"><button class="b suave" data-acc="cerrar">Cerrar ×</button></div>
+      <div class="fila escritorio">
+        <button class="b pri" data-acc="reg-hoy">Registrar</button>
+        <button class="b" data-acc="hoy">Ir a hoy</button>
+      </div>
+
+      <h2>Hoy</h2>
+      <div id="hoy"></div>
+
+      <h2>Zonas</h2>
+      <div class="leyenda">
+        <span><i style="--c:var(--naranja)"></i>regla registrada</span>
+        <span><i style="--c:var(--raya)"></i>regla prevista</span>
+        <span><i style="--c:var(--musgo-claro)"></i>ventana fértil</span>
+        <span><i style="--c:var(--musgo)"></i>mayor probabilidad</span>
+        <span><i class="o" style="--c:var(--acero)"></i>ovulación estimada</span>
+        <span><i style="--c:var(--musgo-tenue)"></i>ventana amplia</span>
+      </div>
+
+      <h2>Estadísticas</h2>
+      <div id="estad"></div>
+
+      <h2>Archivo</h2>
+      <div class="fila">
+        <button class="b pri" data-acc="exportar">Exportar datos.json</button>
+        <button class="b" data-acc="copiar">Copiar JSON</button>
+        <button class="b" data-acc="cargar">Cargar JSON</button>
+        <input type="file" id="archivo" accept="application/json,.json" hidden>
+      </div>
+      <div id="aviso" hidden role="status"></div>
+      <p id="msj" aria-live="polite"></p>
+
+      <details>
+        <summary>Ajustes</summary>
+        <label><input type="number" id="lutea" min="10" max="16" inputmode="numeric"> días de fase lútea (10–16; por defecto 14)</label>
+        <label><input type="number" id="sangrado" min="1" max="10" inputmode="numeric"> días de sangrado (1–10; por defecto 5)</label>
+        <p class="nota">Si se conoce la ovulación real (test de LH o temperatura basal), ajustar la fase lútea a los días entre la ovulación y la regla siguiente mejora todas las estimaciones.</p>
+      </details>
+
+      <details>
+        <summary>Método y límites</summary>
+        <ul>
+          <li><b>Próxima regla:</b> último inicio + mediana de los últimos 12 ciclos (28 mientras no haya ciclos completos). Los ciclos de menos de 15 o más de 60 días se marcan como atípicos y no entran al cálculo.</li>
+          <li><b>Ovulación estimada:</b> se cuenta hacia atrás desde la regla siguiente según la fase lútea configurada (14 por convención). En los ciclos ya cerrados se calcula desde la regla siguiente real. Es la parte menos segura: la fase lútea media medida es de 12,4 días con un intervalo de 7 a 17 (Bull et al. 2019).</li>
+          <li><b>Ventana fértil:</b> los 5 días previos a la ovulación más el día de la ovulación (Wilcox et al. 1995). Los 3 últimos son los de mayor probabilidad.</li>
+          <li><b>Ventana amplia:</b> la misma ventana abierta a una fase lútea de ±2 días y a la variación de ciclo observada. Solo se dibuja en el ciclo actual y los futuros.</li>
+          <li><b>Proyección:</b> 12 ciclos hacia adelante; del séptimo en adelante se dibujan más tenues porque la incertidumbre se acumula.</li>
+          <li><b>Regularidad y frecuencia:</b> criterios FIGO 2018: frecuencia normal de 24 a 38 días; regular si la diferencia entre el ciclo más corto y el más largo es ≤ 7 días (≤ 9 entre 18–25 y 42–45 años).</li>
+          <li><b>Días Fijos:</b> el método de Días Fijos (días 8 a 19) solo aplica si todos los ciclos duran entre 26 y 32 días.</li>
+        </ul>
+        <p><b>Límite principal:</b> con solo fechas de regla no se detecta la ovulación, se infiere. Incluso en ciclos regulares el día de ovulación varía de un ciclo a otro (Wilcox et al. 2000), así que esto sirve para orientarse y para buscar embarazo, pero no es fiable por sí solo como método anticonceptivo. Para confirmar la ovulación hacen falta tests de LH, temperatura basal o moco cervical. No sustituye la consulta médica.</p>
+        <p class="nota">Wilcox, Weinberg y Baird, N Engl J Med 1995;333:1517. · Wilcox, Dunson y Baird, BMJ 2000;321:1259. · Bull et al., npj Digit Med 2019;2:83. · Munro, Critchley y Fraser (FIGO), Int J Gynaecol Obstet 2018;143:393.</p>
+      </details>
+    </div>
+  </aside>
+</div>
+
+<nav id="barra" aria-label="Acciones">
+  <button class="b" data-acc="hoy">Hoy</button>
+  <button class="b pri" data-acc="reg-hoy">Registrar</button>
+  <button class="b" data-acc="datos">Datos</button>
+</nav>
+
+<script>
+/*LOGICA*/
+const DIA = 864e5;
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const SEMANA = ['dom','lun','mar','mié','jue','vie','sáb'];
+const CICLOS_FUTUROS = 12;
+
+function aISO(n){ return new Date(n * DIA).toISOString().slice(0, 10); }
+function aNum(s){
+  if (typeof s !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  const n = Date.UTC(+m[1], +m[2] - 1, +m[3]) / DIA;
+  return aISO(n) === s ? n : null;            // descarta fechas imposibles (31 de febrero)
+}
+function hoyNum(){ const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DIA; }
+function lunes(n){ return n - ((new Date(n * DIA).getUTCDay() + 6) % 7); }
+function fechaTxt(n, conAnio){
+  const d = new Date(n * DIA);
+  return SEMANA[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MESES[d.getUTCMonth()] + (conAnio ? ' ' + d.getUTCFullYear() : '');
+}
+function rangoTxt(a, b){
+  if (a === b) return fechaTxt(a);
+  const da = new Date(a * DIA), db = new Date(b * DIA);
+  const mismoMes = da.getUTCMonth() === db.getUTCMonth() && da.getUTCFullYear() === db.getUTCFullYear();
+  return da.getUTCDate() + (mismoMes ? '' : ' ' + MESES[da.getUTCMonth()]) + '–' + db.getUTCDate() + ' ' + MESES[db.getUTCMonth()];
+}
+function entero(v, def, min, max){
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+}
+function mediana(a){
+  const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// Convierte cualquier JSON leído en un estado válido: fechas únicas, ordenadas y reales.
+function normalizar(obj){
+  const reg = obj && Array.isArray(obj.registros) ? obj.registros : [];
+  const nums = [...new Set(reg.map(aNum).filter(n => n !== null))].sort((a, b) => a - b);
+  const aj = (obj && obj.ajustes) || {};
+  return {
+    registros: nums.map(aISO),
+    ajustes: { faseLutea: entero(aj.faseLutea, 14, 10, 16), duracionSangrado: entero(aj.duracionSangrado, 5, 1, 10) }
+  };
+}
+function serializar(estado, hoy){
+  return JSON.stringify({ version: 1, actualizado: aISO(hoy), ajustes: estado.ajustes, registros: estado.registros }, null, 2) + '\n';
+}
+function igual(a, b){
+  return JSON.stringify([a.registros, a.ajustes]) === JSON.stringify([b.registros, b.ajustes]);
+}
+
+// Fechas clave de un ciclo que empieza en `ini`. El día k del ciclo es ini + k - 1.
+function cicloDesde(ini, m, aj){
+  const ovu = ini + m.L - aj.faseLutea - 1;                 // día (L - lútea) del ciclo
+  const ovuA = ini + m.min - (aj.faseLutea + 2) - 1;        // ovulación más temprana plausible
+  const ovuB = ini + m.max - (aj.faseLutea - 2) - 1;        // ovulación más tardía plausible
+  return {
+    ini, fin: ini + m.L - 1, sig: ini + m.L,
+    reglaFin: ini + aj.duracionSangrado - 1,
+    ovu, fertilA: Math.max(ini, ovu - 5), fertilB: ovu, picoA: Math.max(ini, ovu - 2),
+    ampliaA: Math.max(ini, ovuA - 5), ampliaB: Math.max(ovu, ovuB)
+  };
+}
+
+function modelo(estado, hoy){
+  const aj = estado.ajustes;
+  const f = estado.registros.map(aNum);
+  const dur = [];                                            // duración de cada ciclo cerrado
+  for (let i = 1; i < f.length; i++) dur.push(f[i] - f[i - 1]);
+  const esAtipico = d => d < 15 || d > 60;
+  const validos = dur.filter(d => !esAtipico(d)).slice(-12);
+  const n = validos.length;
+  const m = { f, dur, esAtipico, n, vacio: f.length === 0 };
+  m.L = n ? Math.round(mediana(validos)) : 28;
+  m.min = n ? Math.min(...validos) : m.L;
+  m.max = n ? Math.max(...validos) : m.L;
+  m.media = n ? validos.reduce((a, b) => a + b, 0) / n : null;
+  m.de = n > 1 ? Math.sqrt(validos.reduce((a, b) => a + (b - m.media) ** 2, 0) / (n - 1)) : null;
+  m.regular = n < 3 ? null : (m.max - m.min <= 7 ? 'regular' : m.max - m.min <= 9 ? 'límite' : 'irregular');
+  m.frecuencia = n ? (m.L < 24 ? 'frecuente (< 24 d)' : m.L > 38 ? 'infrecuente (> 38 d)' : 'normal (24–38 d)') : null;
+  m.diasFijos = n < 3 ? null : (m.min >= 26 && m.max <= 32);
+  if (m.vacio) return m;
+
+  m.ultimo = f[f.length - 1];
+  m.actual = cicloDesde(m.ultimo, m, aj);
+  m.sig = m.actual.sig;
+  m.sigA = m.ultimo + m.min; m.sigB = m.ultimo + m.max;
+  m.dia = hoy - m.ultimo + 1;
+  m.faltan = m.sig - hoy;
+  m.retraso = hoy > m.sigB ? hoy - m.sig : 0;                // retraso solo pasado el rango esperado
+  const c = m.actual;
+  m.fase = m.retraso ? 'retraso'
+    : hoy <= c.reglaFin ? 'menstruación'
+    : hoy === c.ovu ? 'ovulación estimada'
+    : hoy >= c.fertilA && hoy < c.ovu ? 'ventana fértil'
+    : hoy < c.fertilA ? 'fase folicular'
+    : hoy >= m.sig ? 'regla esperada'
+    : 'fase lútea';
+  m.proximos = [];
+  for (let i = 1; i <= CICLOS_FUTUROS; i++) m.proximos.push(cicloDesde(m.ultimo + m.L * i, m, aj));
+  return m;
+}
+
+// Mapa día → zona para pintar el calendario. Si dos zonas coinciden gana la de mayor rango.
+const RANGO = { amplia: 1, fertil: 2, pico: 3, ovu: 4, prev: 5, regla: 6 };
+function zonas(estado, m){
+  const z = new Map(), aj = estado.ajustes;
+  if (m.vacio) return z;
+  const pon = (d, t, x) => { const a = z.get(d); if (!a || RANGO[t] > RANGO[a.t]) z.set(d, Object.assign({ t }, x)); };
+  const banda = (a, b, t, x) => { for (let d = a; d <= b; d++) pon(d, t, x); };
+  const fertil = (ovu, ini, x) => {
+    banda(Math.max(ini, ovu - 5), ovu, 'fertil', x);
+    banda(Math.max(ini, ovu - 2), ovu, 'pico', x);
+    pon(ovu, 'ovu', x);
+  };
+  // ciclos registrados: regla real y, si el ciclo está cerrado, ovulación contada desde la regla siguiente
+  m.f.forEach((a, i) => {
+    const b = m.f[i + 1];
+    banda(a, Math.min(a + aj.duracionSangrado - 1, b === undefined ? Infinity : b - 1), 'regla', {});
+    z.get(a).reg = true;
+    if (b !== undefined && !m.esAtipico(b - a)) fertil(b - aj.faseLutea - 1, a, {});
+  });
+  // ciclo en curso
+  const c = m.actual;
+  banda(c.ampliaA, c.ampliaB, 'amplia', { pred: true });
+  fertil(c.ovu, c.ini, { pred: true });
+  // ciclos futuros
+  m.proximos.forEach((p, i) => {
+    const x = { pred: true, lej: i >= 6 };
+    banda(p.ini, p.reglaFin, 'prev', x);
+    banda(p.ampliaA, p.ampliaB, 'amplia', x);
+    fertil(p.ovu, p.ini, x);
+  });
+  z.forEach((o, d) => { o.ini = !z.has(d - 1); o.fin = !z.has(d + 1); });
+  return z;
+}
+
+const ETIQUETA = { regla: 'regla registrada', prev: 'regla prevista', ovu: 'ovulación estimada',
+  pico: 'ventana fértil · mayor probabilidad', fertil: 'ventana fértil', amplia: 'ventana amplia' };
+
+// Qué decir de un día cualquiera: día del ciclo y zona. null si queda fuera de lo calculable.
+function infoDia(d, estado, m, z, hoy){
+  if (m.vacio || d < m.f[0]) return null;
+  let idx = m.f.length - 1;
+  while (m.f[idx] > d) idx--;
+  let ini, sig, pred = false;
+  if (idx < m.f.length - 1) { ini = m.f[idx]; sig = m.f[idx + 1]; }
+  else if (d < m.sig || d <= hoy) { ini = m.ultimo; sig = m.sig; }
+  else {
+    const k = Math.floor((d - m.ultimo) / m.L);
+    if (k > CICLOS_FUTUROS) return null;
+    ini = m.ultimo + k * m.L; sig = ini + m.L; pred = true;
+  }
+  const ovu = sig - estado.ajustes.faseLutea - 1;
+  const zt = z.get(d);
+  const etq = zt ? ETIQUETA[zt.t] : d >= sig ? 'regla esperada, sin registrar' : d < ovu ? 'fase folicular' : 'fase lútea';
+  return { dia: d - ini + 1, pred, etq };
+}
+/*FIN*/
+
+if (typeof document !== 'undefined') (function(){
+  const ARCHIVO = 'datos.json';
+  const CLAVE = 'cc.borrador.v1';
+  const $ = id => document.getElementById(id);
+  const cal = $('cal'), cab = $('cab'), det = $('detalle');
+  const VACIO = normalizar({});
+  let repo = VACIO, estado = VACIO, hayRepo = false, HOY = hoyNum();
+  let M = modelo(estado, HOY), Z = new Map(), sel = null;
+  let ini = 0, fin = 0;                       // lunes de la primera semana dibujada y de la siguiente a la última
+
+  function guardarBorrador(){
+    try {
+      if (igual(estado, repo)) localStorage.removeItem(CLAVE);
+      else localStorage.setItem(CLAVE, JSON.stringify(estado));
+    } catch (e) { /* almacenamiento no disponible: el aviso de exportar sigue visible */ }
+  }
+  function leerBorrador(){
+    try { const t = localStorage.getItem(CLAVE); return t ? normalizar(JSON.parse(t)) : null; }
+    catch (e) { return null; }
+  }
+  function decir(t){ $('msj').textContent = t || ''; }
+  function plural(n, s){ return n + ' ' + s + (Math.abs(n) === 1 ? '' : 's'); }
+
+  // ---------- calendario ----------
+  function semanasHTML(desde, cuantas){
+    let h = '';
+    for (let s = 0; s < cuantas; s++) {
+      h += '<div class="sem">';
+      for (let i = 0; i < 7; i++) {
+        const n = desde + s * 7 + i, d = new Date(n * DIA), dia = d.getUTCDate();
+        const par = (d.getUTCFullYear() * 12 + d.getUTCMonth()) % 2 ? ' par' : '';
+        h += '<button class="d' + par + '" data-d="' + n + '" data-b="d' + par + '">' +
+          '<span class="z"></span>' + (dia === 1 ? '<span class="m">' + MESES[d.getUTCMonth()] + '</span>' : '') +
+          '<span class="n">' + dia + '</span></button>';
+      }
+      h += '</div>';
+    }
+    return h;
+  }
+  function altoFila(){ const s = cal.firstElementChild; return (s && s.offsetHeight) || 54; }
+
+  function pintarCal(){
+    const celdas = cal.getElementsByClassName('d');
+    for (let i = 0; i < celdas.length; i++) {
+      const c = celdas[i], d = +c.dataset.d, z = Z.get(d);
+      let cls = c.dataset.b;
+      if (d < HOY && !z) cls += ' pas';
+      if (d === HOY) cls += ' hoy';
+      if (d === sel) cls += ' sel';
+      if (z) cls += ' z-' + z.t + (z.ini ? ' ini' : '') + (z.fin ? ' fin' : '') + (z.lej ? ' lej' : '') + (z.reg ? ' reg' : '');
+      if (c.className !== cls) c.className = cls;
+      const etq = fechaTxt(d, true) + (z ? ', ' + ETIQUETA[z.t] : '') + (d === HOY ? ', hoy' : '');
+      if (c.getAttribute('aria-label') !== etq) c.setAttribute('aria-label', etq);
+    }
+  }
+  function extender(arriba){
+    const N = 52;
+    if (arriba) {
+      const h0 = cal.offsetHeight;
+      ini -= N * 7;
+      cal.insertAdjacentHTML('afterbegin', semanasHTML(ini, N));
+      pintarCal();
+      window.scrollBy(0, cal.offsetHeight - h0);            // mantiene quieto lo que se estaba viendo
+    } else {
+      cal.insertAdjacentHTML('beforeend', semanasHTML(fin, N));
+      fin += N * 7;
+      pintarCal();
+    }
+  }
+  function irA(d, suave){
+    while (d < ini + 14) extender(true);
+    while (d >= fin - 14) extender(false);
+    const c = cal.querySelector('[data-d="' + d + '"]');
+    if (!c) return;
+    const y = c.getBoundingClientRect().top + window.pageYOffset - cab.offsetHeight - 2 * altoFila();
+    try { window.scrollTo({ top: Math.max(0, y), behavior: suave ? 'smooth' : 'auto' }); }
+    catch (e) { window.scrollTo(0, Math.max(0, y)); }
+  }
+  let enCola = false;
+  function alDesplazar(){
+    if (enCola) return;
+    enCola = true;
+    requestAnimationFrame(() => {
+      enCola = false;
+      const tope = cal.getBoundingClientRect().top, bajoCab = cab.getBoundingClientRect().bottom;
+      const fila = Math.max(0, Math.floor((bajoCab - tope) / altoFila()));
+      const d = new Date((ini + fila * 7 + 17) * DIA);      // jueves de la tercera fila visible
+      const txt = MESES_L[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+      if ($('mes').textContent !== txt) $('mes').textContent = txt;
+      const total = document.documentElement.scrollHeight, y = window.pageYOffset;
+      if (!total || !cal.offsetHeight) return;               // sin layout (pruebas): no extender
+      if (y < 900) extender(true);
+      else if (total - y - window.innerHeight < 900) extender(false);
+    });
+  }
+
+  // ---------- detalle del día ----------
+  function pintarDetalle(){
+    if (sel === null) { det.hidden = true; return; }
+    const info = infoDia(sel, estado, M, Z, HOY);
+    const iso = aISO(sel), registrado = estado.registros.includes(iso);
+    let linea = info ? 'día ' + info.dia + ' del ciclo' + (info.pred ? ' previsto' : '') + ' · ' + info.etq : 'sin datos para este día';
+    if (sel === HOY) linea = 'hoy · ' + linea;
+    let botones = '';
+    if (registrado) botones = '<button class="b" data-acc="borrar">Borrar este registro</button>';
+    else if (sel <= HOY) botones = '<button class="b pri" data-acc="registrar">Registrar regla este día</button>';
+    else botones = '<span class="nota">Solo se registran fechas de hoy o pasadas.</span>';
+    det.innerHTML = '<div class="t"><span>' + fechaTxt(sel, true) + '</span><button class="x" data-acc="cerrar-det" aria-label="Cerrar">×</button></div>' +
+      '<p>' + linea + '</p><div class="fila">' + botones + '</div>';
+    det.hidden = false;
+  }
+
+  // ---------- panel ----------
+  function pintarPanel(){
+    const m = M;
+    $('lutea').value = estado.ajustes.faseLutea;
+    $('sangrado').value = estado.ajustes.duracionSangrado;
+
+    if (m.vacio) {
+      $('estado').textContent = 'sin registros';
+      $('hoy').innerHTML = '<p class="grande">Sin registros</p><p class="fase">Toca en el calendario el primer día de la última regla y regístralo.</p>';
+    } else {
+      const c = m.actual;
+      const corto = m.retraso ? 'retraso de ' + m.retraso + ' d' : m.faltan > 0 ? 'regla en ' + m.faltan + ' d' : m.faltan === 0 ? 'regla hoy' : 'regla esperada';
+      $('estado').textContent = 'día ' + m.dia + ' · ' + m.fase + ' · ' + corto;
+      const cuando = m.retraso ? 'retraso de ' + plural(m.retraso, 'día')
+        : m.faltan > 0 ? 'en ' + plural(m.faltan, 'día')
+        : m.faltan === 0 ? 'esperada hoy' : 'esperada hace ' + plural(-m.faltan, 'día') + ', aún dentro del rango';
+      const rango = m.sigA !== m.sigB ? ' <small>rango ' + rangoTxt(m.sigA, m.sigB) + '</small>' : '';
+      const provisional = m.n ? '' : ' <small>(supuesto hasta tener dos registros)</small>';
+      $('hoy').innerHTML =
+        '<p class="grande">Día ' + m.dia + '</p>' +
+        '<p class="fase">' + m.fase + ' · ciclo de ' + m.L + ' días' + provisional + '</p>' +
+        '<dl>' +
+        '<dt>Próxima regla</dt><dd>' + fechaTxt(m.sig) + ' · ' + cuando + rango + '</dd>' +
+        '<dt>Ventana fértil</dt><dd>' + rangoTxt(c.fertilA, c.fertilB) + ' <small>mayor prob. ' + rangoTxt(c.picoA, c.ovu) + '</small></dd>' +
+        '<dt>Ovulación est.</dt><dd>' + fechaTxt(c.ovu) + ' <small>día ' + (c.ovu - c.ini + 1) + '</small></dd>' +
+        '<dt>Ventana amplia</dt><dd>' + rangoTxt(c.ampliaA, c.ampliaB) + '</dd>' +
+        '</dl>' +
+        (m.retraso ? '<p class="nota" style="margin-top:10px">La regla lleva ' + plural(m.retraso, 'día') + ' de retraso respecto de lo esperado. Un test de embarazo en orina ya es informativo desde el primer día de retraso.</p>' : '');
+    }
+
+    const fx = v => v.toFixed(1).replace('.', ',');
+    const ultimos = m.dur.slice(-12).map(d => m.esAtipico(d) ? '<span style="color:var(--naranja)">' + d + '</span>' : d).join(' · ');
+    $('estad').innerHTML = !m.n ? '<p class="nota">Se calculan a partir del segundo registro.</p>' :
+      '<dl>' +
+      '<dt>Ciclos usados</dt><dd>' + m.n + (m.n < 6 ? ' <small>con 6 o más es más firme</small>' : '') + '</dd>' +
+      '<dt>Últimos (días)</dt><dd>' + ultimos + '</dd>' +
+      '<dt>Mediana</dt><dd>' + m.L + ' días</dd>' +
+      '<dt>Media</dt><dd>' + fx(m.media) + (m.de !== null ? ' ± ' + fx(m.de) : '') + ' días</dd>' +
+      '<dt>Corto / largo</dt><dd>' + m.min + ' / ' + m.max + ' días</dd>' +
+      '<dt>Regularidad</dt><dd>' + (m.regular === null ? 'faltan datos (mín. 3 ciclos)' :
+        m.regular === 'regular' ? 'regular <small>variación ≤ 7 d</small>' :
+        m.regular === 'límite' ? 'en el límite <small>variación de 8–9 d</small>' :
+        'irregular <small>variación > 9 d</small>') + '</dd>' +
+      '<dt>Frecuencia</dt><dd>' + m.frecuencia + '</dd>' +
+      '<dt>Días Fijos</dt><dd>' + (m.diasFijos === null ? 'faltan datos' : m.diasFijos ? 'aplicable <small>fértiles los días 8–19</small>' : 'no aplicable <small>ciclos fuera de 26–32 d</small>') + '</dd>' +
+      '</dl>';
+
+    const pend = !igual(estado, repo);
+    $('fuente').textContent = pend ? '● cambios sin subir' : hayRepo ? ARCHIVO : 'sin ' + ARCHIVO;
+    $('fuente').style.color = pend ? 'var(--naranja)' : '';
+    const av = $('aviso');
+    av.hidden = !pend;
+    if (pend) av.innerHTML = 'Hay cambios que no están en el repo. Exporta <b>' + ARCHIVO + '</b> y súbelo junto a esta página.' +
+      (hayRepo ? ' <button data-acc="descartar">Descartar cambios</button>' : '');
+  }
+
+  function pintar(){
+    M = modelo(estado, HOY);
+    Z = zonas(estado, M);
+    pintarCal(); pintarPanel(); pintarDetalle();
+  }
+  function cambiar(nuevo, texto){
+    estado = normalizar(nuevo);
+    guardarBorrador();
+    pintar();
+    decir(texto);
+  }
+
+  // ---------- acciones ----------
+  const ACC = {
+    hoy(){ irA(HOY, true); },
+    'reg-hoy'(){ sel = HOY; $('panel').classList.remove('abierto'); irA(HOY, true); pintarCal(); pintarDetalle(); },
+    datos(){ $('panel').classList.add('abierto'); },
+    cerrar(){ $('panel').classList.remove('abierto'); },
+    'cerrar-det'(){ sel = null; pintarCal(); pintarDetalle(); },
+    registrar(){
+      if (sel === null || sel > HOY) return;
+      const iso = aISO(sel);
+      if (estado.registros.includes(iso)) return;
+      const cerca = estado.registros.map(aNum).find(x => Math.abs(x - sel) < 10);
+      if (cerca !== undefined && !confirm('Hay un registro a menos de 10 días (' + fechaTxt(cerca, true) + '). ¿Registrar de todos modos como una regla distinta?')) return;
+      cambiar({ registros: estado.registros.concat(iso), ajustes: estado.ajustes }, 'Registrado: ' + fechaTxt(sel, true) + '.');
+    },
+    borrar(){
+      if (sel === null) return;
+      const iso = aISO(sel);
+      if (!confirm('¿Borrar el registro del ' + fechaTxt(sel, true) + '?')) return;
+      cambiar({ registros: estado.registros.filter(r => r !== iso), ajustes: estado.ajustes }, 'Registro borrado.');
+    },
+    descartar(){
+      if (!confirm('¿Descartar los cambios locales y volver a lo que hay en el repo?')) return;
+      cambiar(repo, 'Cambios descartados.');
+    },
+    exportar(){
+      const url = URL.createObjectURL(new Blob([serializar(estado, HOY)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = ARCHIVO;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      decir('Exportado. Sube ' + ARCHIVO + ' al repo, reemplazando el anterior.');
+    },
+    async copiar(){
+      try { await navigator.clipboard.writeText(serializar(estado, HOY)); decir('JSON copiado: pégalo en ' + ARCHIVO + ' desde el editor de GitHub.'); }
+      catch (e) { decir('No se pudo copiar; usa Exportar.'); }
+    },
+    cargar(){ $('archivo').click(); }
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('[data-acc]') : null;
+    if (b && ACC[b.dataset.acc]) { ACC[b.dataset.acc](); return; }
+    const c = e.target.closest ? e.target.closest('.d') : null;
+    if (c) { sel = +c.dataset.d; pintarCal(); pintarDetalle(); }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if ($('panel').classList.contains('abierto')) ACC.cerrar(); else if (sel !== null) ACC['cerrar-det']();
+  });
+
+  $('titulo').onclick = () => location.reload();
+  $('titulo').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') location.reload(); };
+
+  function ajuste(){
+    cambiar({ registros: estado.registros, ajustes: { faseLutea: $('lutea').value, duracionSangrado: $('sangrado').value } }, 'Ajustes actualizados.');
+  }
+  $('lutea').onchange = ajuste;
+  $('sangrado').onchange = ajuste;
+
+  $('archivo').onchange = async e => {
+    const arch = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!arch) return;
+    try {
+      const obj = JSON.parse(await arch.text());
+      if (!obj || !Array.isArray(obj.registros)) throw new Error('formato');
+      const nuevo = normalizar(obj);
+      if (estado.registros.length && !confirm('Esto reemplaza los ' + estado.registros.length + ' registros actuales por los ' + nuevo.registros.length + ' del archivo. ¿Continuar?')) return;
+      cambiar(nuevo, 'Archivo cargado: ' + plural(nuevo.registros.length, 'registro') + '.');
+    } catch (err) { decir('El archivo no es un ' + ARCHIVO + ' válido.'); }
+  };
+
+  async function iniciar(){
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    let error = '';
+    try {
+      const r = await fetch(ARCHIVO + '?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) { repo = normalizar(await r.json()); hayRepo = true; }
+      else if (r.status !== 404) error = 'No se pudo leer ' + ARCHIVO + ' (HTTP ' + r.status + ').';
+    } catch (e) {
+      error = location.protocol === 'file:' ? 'Abierto como archivo local: no se lee ' + ARCHIVO + '; usa Cargar JSON.' : 'No se pudo leer ' + ARCHIVO + ' (sin conexión o JSON mal formado).';
+    }
+    estado = leerBorrador() || repo;
+    guardarBorrador();
+
+    const primero = estado.registros.length ? Math.min(aNum(estado.registros[0]), HOY) : HOY;
+    ini = lunes(primero) - 26 * 7;
+    fin = lunes(HOY) + 78 * 7;
+    cal.innerHTML = semanasHTML(ini, (fin - ini) / 7);
+    pintar();
+    irA(HOY, false);
+    alDesplazar();
+    window.addEventListener('scroll', alDesplazar, { passive: true });
+    window.addEventListener('resize', alDesplazar);
+    decir(error);
+  }
+  iniciar();
+
+  // Si la página queda abierta de un día para otro, recalcula al volver.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && hoyNum() !== HOY) { HOY = hoyNum(); pintar(); }
+  });
+})();
+</script>
+</body>
+</html>
