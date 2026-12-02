@@ -45,6 +45,8 @@ button,input{font:inherit;color:inherit}
   border-bottom:1px solid var(--linea);padding-top:env(safe-area-inset-top,0px)}
 .cab1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px 0}
 h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
+.tit{display:flex;align-items:center;gap:10px}
+#recargar{border:1px solid var(--linea);border-radius:2px;background:none;color:var(--gris);font-size:15px;line-height:1;padding:5px 9px;cursor:pointer}
 #estado{font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .be{display:flex;margin:8px 16px 4px;border:1px solid var(--tinta);border-radius:2px;overflow:hidden}
 .be-c{flex:none;width:12px;background:var(--c)}
@@ -192,7 +194,7 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
   <div id="col">
     <header id="cab">
       <div class="cab1">
-        <h1 id="titulo" tabindex="0" role="button" title="Recargar">cc</h1>
+        <div class="tit"><h1 id="titulo" tabindex="0" role="button" title="Recargar">cc</h1><button id="recargar" aria-label="Recargar" title="Recargar">↻</button></div>
         <div id="estado" aria-live="polite"></div>
       </div>
       <div class="be" id="be" hidden><div class="be-c" id="be-c"></div><div class="be-t"><div class="be-a" id="be-a"></div><div class="be-b" id="be-b"></div></div></div>
@@ -797,6 +799,7 @@ if (typeof document !== 'undefined') (function(){
   });
 
   $('titulo').onclick = () => location.reload();
+  $('recargar').onclick = () => location.reload();
   $('titulo').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') location.reload(); };
 
   function ajuste(){
