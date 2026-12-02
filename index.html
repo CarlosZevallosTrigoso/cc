@@ -85,6 +85,7 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .z-muda .z{background:var(--naranja)}
 .z-muda .n{color:#fff;font-weight:600}
 .z-prevista .z{background:var(--raya)}
+.z-atras .z{background:var(--raya);opacity:.5}
 .z-extendida .z{background:var(--musgo-tenue)}
 .z-latencia .z{background:var(--acero-tenue)}
 .z-profunda .z{background:var(--acero-medio)}
@@ -92,7 +93,7 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .z-intra .n{color:#fff}
 .z-siembra .z{background:var(--musgo-claro)}
 .z-optima .z,.z-espora .z{background:var(--musgo)}
-.z-prevista .n,.z-extendida .n,.z-siembra .n,.z-latencia .n,.z-profunda .n{color:var(--tinta)}
+.z-atras .n,.z-prevista .n,.z-extendida .n,.z-siembra .n,.z-latencia .n,.z-profunda .n{color:var(--tinta)}
 .z-optima .n{color:#fff}
 .z-espora .n{background:var(--acero);color:#fff;font-weight:600}
 .ini .z{left:4px;border-top-left-radius:99px;border-bottom-left-radius:99px}
@@ -237,6 +238,7 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
         <span><i style="--c:var(--acero-tenue)"></i>latencia aventurera</span>
         <span><i style="--c:var(--acero-medio)"></i>latencia estimada</span>
         <span><i style="--c:var(--acero)"></i>ventana de intra-acción</span>
+        <span><i style="--c:var(--raya);opacity:.5"></i>muda supuesta (atrás)</span>
         <span><b class="g">×</b>día de siembra</span>
         <span><b class="g">★</b>día de intra-acción</span>
         <span><b class="g">!</b>marea posible</span>
@@ -273,6 +275,8 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
           <dd>Inicio de ciclo registrado a mano. Es el único dato que se ingresa; todo lo demás se calcula a partir de las mudas observadas.</dd>
           <dt>Muda prevista</dt>
           <dd>Inicio esperado de los ciclos siguientes: última muda observada más la mediana de los últimos 12 ciclos (28 días mientras no haya ciclos completos). Los ciclos de menos de 15 o más de 60 días se consideran atípicos y no cuentan; tampoco los que pasan de 1,6 veces la mediana, porque casi siempre significan que faltó registrar una muda en medio. Se proyectan 12 ciclos; del séptimo en adelante se dibujan más tenues porque la incertidumbre se acumula.</dd>
+          <dt>Muda supuesta hacia atrás</dt>
+          <dd>Antes del primer registro, el calendario marca en rayado tenue dónde habrían empezado las mudas anteriores si los ciclos fueron igual de regulares (hasta 12 ciclos atrás). No son datos: son una ayuda para recordar. Si una coincide con lo que recuerdan, se registra tocándola; al registrar una fecha más antigua, las supuestas se recalculan desde ahí.</dd>
           <dt>Muda atrasada</dt>
           <dd>La muda prevista no llegó dentro del rango esperado (el que va del ciclo más corto al más largo observados).</dd>
           <dt>Espora estimada</dt>
@@ -441,7 +445,7 @@ function modelo(estado, hoy){
 }
 
 // Mapa día → zona para pintar el calendario. Si dos zonas coinciden gana la de mayor rango.
-const RANGO = { latencia: 0, profunda: 0.5, intra: 0.7, extendida: 1, siembra: 2, optima: 3, espora: 4, prevista: 5, muda: 6 };
+const RANGO = { atras: 0, latencia: 0, profunda: 0.5, intra: 0.7, extendida: 1, siembra: 2, optima: 3, espora: 4, prevista: 5, muda: 6 };
 function zonas(estado, m){
   const z = new Map(), aj = estado.ajustes;
   if (m.vacio) return z;
@@ -467,6 +471,8 @@ function zonas(estado, m){
     z.get(a).obs = true;
     if (b !== undefined && !m.esAtipico(b - a)) siembra(b - aj.reposo - 1, a, {});
   });
+  // hacia atrás: dónde habrían caído las mudas anteriores al primer registro si el ciclo fue igual de regular
+  for (let i = 1; i <= CICLOS_FUTUROS; i++) { const a = m.f[0] - m.L * i; banda(a, a + aj.muda - 1, 'atras', { pred: true }); }
   estimado(m.actual, { pred: true });                        // ciclo en curso
   m.proximos.forEach((p, i) => {                             // ciclos futuros
     const x = { pred: true, lej: i >= 6 };
@@ -482,7 +488,7 @@ function zonas(estado, m){
 }
 
 const ETIQUETA = { muda: 'muda observada', prevista: 'muda prevista', espora: 'espora estimada',
-  optima: 'siembra óptima', siembra: 'ventana de siembra', extendida: 'siembra extendida',
+  atras: 'muda supuesta hacia atrás', optima: 'siembra óptima', siembra: 'ventana de siembra', extendida: 'siembra extendida',
   latencia: 'latencia aventurera', profunda: 'latencia estimada', intra: 'ventana de intra-acción' };
 
 // Barra de estado: en qué zona está hoy, cuántos días le quedan y qué zona viene después.
@@ -664,6 +670,8 @@ if (typeof document !== 'undefined') (function(){
     const info = infoDia(sel, estado, M, Z, HOY);
     const registrado = estado.registros.includes(aISO(sel));
     let linea = info ? 'día ' + info.dia + ' del ciclo' + (info.pred ? ' previsto' : '') + ' · ' + info.etq + ' · siembra ≈ ' + pct(info.prob) : 'sin datos para este día';
+    const zs = Z.get(sel);
+    if (!info && zs && zs.t === 'atras') linea = 'muda supuesta hacia atrás · si coincide con lo que recuerdan, regístrala; si fue otro día cercano, toca ese día';
     if (info && Z.marea && Z.marea.has(sel)) linea += ' · marea posible';
     if (sel === HOY) linea = 'hoy · ' + linea;
     const botones = registrado ? '<button class="b" data-acc="borrar">Borrar este registro</button>'
