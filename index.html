@@ -43,6 +43,12 @@ button,input{font:inherit;color:inherit}
 .cab1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px 0}
 h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 #estado{font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.be{display:flex;margin:8px 16px 4px;border:1px solid var(--tinta);border-radius:2px;overflow:hidden}
+.be-c{flex:none;width:12px;background:var(--c)}
+.be-t{flex:1;min-width:0;padding:7px 10px}
+.be-a{font-size:17px;font-weight:600;line-height:1.25}
+.be-b{font-size:12px;color:var(--gris);line-height:1.4}
+.be-b b{color:var(--tinta);font-weight:600}
 .cab2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 16px 6px}
 #mes{font-size:22px;font-weight:600;letter-spacing:-.01em}
 #fuente{font-size:11px;color:var(--gris)}
@@ -178,6 +184,7 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
         <h1 id="titulo" tabindex="0" role="button" title="Recargar">cc</h1>
         <div id="estado" aria-live="polite"></div>
       </div>
+      <div class="be" id="be" hidden><div class="be-c" id="be-c"></div><div class="be-t"><div class="be-a" id="be-a"></div><div class="be-b" id="be-b"></div></div></div>
       <div class="cab2"><div id="mes">&nbsp;</div><div id="fuente"></div></div>
       <div class="dias-sem" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
     </header>
@@ -429,6 +436,19 @@ const ETIQUETA = { muda: 'muda observada', prevista: 'muda prevista', espora: 'e
   optima: 'siembra óptima', siembra: 'ventana de siembra', extendida: 'siembra extendida',
   latencia: 'latencia', profunda: 'latencia profunda' };
 
+// Barra de estado: en qué zona está hoy, cuántos días le quedan y qué zona viene después.
+const AHORA = Object.assign({}, ETIQUETA, { muda: 'en muda', prevista: 'muda prevista, sin registrar' });
+function estadoHoy(m, z, hoy){
+  if (m.vacio) return null;
+  if (m.atraso) return { t: 'atraso', etq: 'muda atrasada', sig: null, dias: m.atraso };
+  const de = d => { const o = z.get(d); return o ? o.t : 'nada'; };
+  const t = de(hoy);
+  let d = hoy + 1;
+  while (de(d) === t && d < hoy + 120) d++;
+  const st = de(d);
+  return { t, etq: t === 'nada' ? m.fase : AHORA[t], sig: st === 'nada' ? null : ETIQUETA[st], sigT: st, dias: d - hoy };
+}
+
 // Qué decir de un día cualquiera: día del ciclo y zona. null si queda fuera de lo calculable.
 function infoDia(d, estado, m, z, hoy){
   if (m.vacio || d < m.f[0]) return null;
@@ -597,11 +617,20 @@ if (typeof document !== 'undefined') (function(){
 
     if (m.vacio) {
       $('estado').textContent = 'sin registros';
+      $('be').hidden = true;
       $('hoy').innerHTML = '<p class="grande">Sin registros</p><p class="fase">Toca en el calendario el primer día de la última muda y regístralo.</p>';
     } else {
       const c = m.actual;
-      const corto = m.atraso ? m.atraso + ' d' : m.faltan > 0 ? 'muda en ' + m.faltan + ' d' : m.faltan === 0 ? 'muda hoy' : 'en rango';
-      $('estado').textContent = 'día ' + m.dia + ' · ' + m.fase + ' · ' + corto;
+      $('estado').textContent = 'día ' + m.dia + ' del ciclo';
+      const e = estadoHoy(m, Z, HOY);
+      const COLOR = { muda: '--naranja', prevista: '--raya', atraso: '--naranja', extendida: '--musgo-tenue', siembra: '--musgo-claro',
+        optima: '--musgo', espora: '--acero', latencia: '--acero-tenue', profunda: '--acero-medio', nada: '--linea' };
+      $('be-c').style.setProperty('--c', 'var(' + COLOR[e.t] + ')');
+      $('be-a').textContent = e.etq;
+      const muda = m.faltan > 0 ? 'próxima muda en <b>' + plural(m.faltan, 'día') + '</b>' : m.faltan === 0 ? 'muda esperada <b>hoy</b>' : 'muda esperada hace ' + plural(-m.faltan, 'día');
+      $('be-b').innerHTML = e.t === 'atraso' ? 'lleva <b>' + plural(e.dias, 'día') + '</b> de atraso'
+        : (e.sig ? 'sigue: ' + e.sig + ', en <b>' + plural(e.dias, 'día') + '</b> · ' : '') + muda;
+      $('be').hidden = false;
       const cuando = m.atraso ? 'atrasada ' + plural(m.atraso, 'día')
         : m.faltan > 0 ? 'en ' + plural(m.faltan, 'día')
         : m.faltan === 0 ? 'esperada hoy' : 'esperada hace ' + plural(-m.faltan, 'día') + ', aún dentro del rango';
