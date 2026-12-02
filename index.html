@@ -9,7 +9,7 @@
 :root{
   --fondo:#ffffff; --tinta:#111111; --gris:#6f6f6a; --linea:#e2e2dc; --tenue:#f7f7f3;
   --musgo:#586a45; --musgo-claro:#8fa676; --musgo-tenue:#e4ebda;
-  --acero:#4f6b82; --naranja:#b06a36;
+  --acero:#4f6b82; --acero-tenue:#dbe4ec; --naranja:#b06a36;
   --raya:repeating-linear-gradient(135deg,rgba(176,106,54,.42) 0 4px,rgba(176,106,54,.14) 4px 8px);
   --fila:54px; --bajo:env(safe-area-inset-bottom,0px);
 }
@@ -48,9 +48,10 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .z-regla .n{color:#fff;font-weight:600}
 .z-prev .z{background:var(--raya)}
 .z-amplia .z{background:var(--musgo-tenue)}
+.z-infertil .z{background:var(--acero-tenue)}
 .z-fertil .z{background:var(--musgo-claro)}
 .z-pico .z,.z-ovu .z{background:var(--musgo)}
-.z-prev .n,.z-amplia .n,.z-fertil .n{color:var(--tinta)}
+.z-prev .n,.z-amplia .n,.z-fertil .n,.z-infertil .n{color:var(--tinta)}
 .z-pico .n{color:#fff}
 .z-ovu .n{background:var(--acero);color:#fff;font-weight:600}
 .ini .z{left:4px;border-top-left-radius:99px;border-bottom-left-radius:99px}
@@ -167,6 +168,7 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
         <span><i style="--c:var(--musgo)"></i>mayor probabilidad</span>
         <span><i class="o" style="--c:var(--acero)"></i>ovulación estimada</span>
         <span><i style="--c:var(--musgo-tenue)"></i>ventana amplia</span>
+        <span><i style="--c:var(--acero-tenue)"></i>infértil (ritmo)</span>
       </div>
 
       <h2>Estadísticas</h2>
@@ -195,7 +197,9 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
           <li><b>Próxima regla:</b> último inicio + mediana de los últimos 12 ciclos (28 mientras no haya ciclos completos). Los ciclos de menos de 15 o más de 60 días se marcan como atípicos y no entran al cálculo.</li>
           <li><b>Ovulación estimada:</b> se cuenta hacia atrás desde la regla siguiente según la fase lútea configurada (14 por convención). En los ciclos ya cerrados se calcula desde la regla siguiente real. Es la parte menos segura: la fase lútea media medida es de 12,4 días con un intervalo de 7 a 17 (Bull et al. 2019).</li>
           <li><b>Ventana fértil:</b> los 5 días previos a la ovulación más el día de la ovulación (Wilcox et al. 1995). Los 3 últimos son los de mayor probabilidad.</li>
-          <li><b>Ventana amplia:</b> la misma ventana abierta a una fase lútea de ±2 días y a la variación de ciclo observada. Solo se dibuja en el ciclo actual y los futuros.</li>
+          <li><b>Método del ritmo:</b> primer día fértil = ciclo más corto − 18; último día fértil = ciclo más largo − 11, sobre los últimos 12 ciclos. Pide al menos 6 ciclos registrados; con menos se muestra como provisional.</li>
+          <li><b>Ventana amplia:</b> une el rango fértil del ritmo con la ventana estimada abierta a una fase lútea de ±2 días y a la variación de ciclo observada. Solo se dibuja en el ciclo actual y los futuros.</li>
+          <li><b>Infértil:</b> los días del ciclo que quedan fuera de la ventana amplia. Es algo más estricto que el ritmo puro: un día solo se marca infértil si tanto la regla del ritmo como la estimación propia lo dejan fuera. Los días de regla anteriores a la ventana también cuentan como infértiles para el método, aunque se dibujen como regla.</li>
           <li><b>Proyección:</b> 12 ciclos hacia adelante; del séptimo en adelante se dibujan más tenues porque la incertidumbre se acumula.</li>
           <li><b>Regularidad y frecuencia:</b> criterios FIGO 2018: frecuencia normal de 24 a 38 días; regular si la diferencia entre el ciclo más corto y el más largo es ≤ 7 días (≤ 9 entre 18–25 y 42–45 años).</li>
           <li><b>Días Fijos:</b> el método de Días Fijos (días 8 a 19) solo aplica si todos los ciclos duran entre 26 y 32 días.</li>
@@ -272,11 +276,22 @@ function cicloDesde(ini, m, aj){
   const ovu = ini + m.L - aj.faseLutea - 1;                 // día (L - lútea) del ciclo
   const ovuA = ini + m.min - (aj.faseLutea + 2) - 1;        // ovulación más temprana plausible
   const ovuB = ini + m.max - (aj.faseLutea - 2) - 1;        // ovulación más tardía plausible
+  // Método del ritmo (Ogino-Knaus): primer día fértil = ciclo más corto - 18; último = ciclo más largo - 11.
+  const ritmoA = Math.max(ini, ini + (m.min - 18) - 1);
+  const ritmoB = Math.max(ritmoA, ini + (m.max - 11) - 1);
+  // La ventana amplia une el rango del ritmo con la estimación propia, para que ningún día
+  // que la estimación da por fértil quede marcado como infértil.
+  const ampliaA = Math.min(ritmoA, Math.max(ini, ovuA - 5));
+  const ampliaB = Math.max(ritmoB, ovu, ovuB);
+  const fin = ini + m.L - 1;
   return {
-    ini, fin: ini + m.L - 1, sig: ini + m.L,
+    ini, fin, sig: ini + m.L,
     reglaFin: ini + aj.duracionSangrado - 1,
     ovu, fertilA: Math.max(ini, ovu - 5), fertilB: ovu, picoA: Math.max(ini, ovu - 2),
-    ampliaA: Math.max(ini, ovuA - 5), ampliaB: Math.max(ovu, ovuB)
+    ritmoA, ritmoB, ampliaA, ampliaB,
+    // días infértiles: antes y después de la ventana amplia (null si no queda ninguno)
+    infA: ampliaA > ini ? [ini, ampliaA - 1] : null,
+    infB: ampliaB < fin ? [ampliaB + 1, fin] : null
   };
 }
 
@@ -297,6 +312,7 @@ function modelo(estado, hoy){
   m.regular = n < 3 ? null : (m.max - m.min <= 7 ? 'regular' : m.max - m.min <= 9 ? 'límite' : 'irregular');
   m.frecuencia = n ? (m.L < 24 ? 'frecuente (< 24 d)' : m.L > 38 ? 'infrecuente (> 38 d)' : 'normal (24–38 d)') : null;
   m.diasFijos = n < 3 ? null : (m.min >= 26 && m.max <= 32);
+  m.ritmoFirme = n >= 6;                                     // el método del ritmo pide al menos 6 ciclos
   if (m.vacio) return m;
 
   m.ultimo = f[f.length - 1];
@@ -320,7 +336,7 @@ function modelo(estado, hoy){
 }
 
 // Mapa día → zona para pintar el calendario. Si dos zonas coinciden gana la de mayor rango.
-const RANGO = { amplia: 1, fertil: 2, pico: 3, ovu: 4, prev: 5, regla: 6 };
+const RANGO = { infertil: 0, amplia: 1, fertil: 2, pico: 3, ovu: 4, prev: 5, regla: 6 };
 function zonas(estado, m){
   const z = new Map(), aj = estado.ajustes;
   if (m.vacio) return z;
@@ -339,12 +355,18 @@ function zonas(estado, m){
     if (b !== undefined && !m.esAtipico(b - a)) fertil(b - aj.faseLutea - 1, a, {});
   });
   // ciclo en curso
+  const infertil = (p, x) => {
+    if (p.infA) banda(p.infA[0], p.infA[1], 'infertil', x);
+    if (p.infB) banda(p.infB[0], p.infB[1], 'infertil', x);
+  };
   const c = m.actual;
+  infertil(c, { pred: true });
   banda(c.ampliaA, c.ampliaB, 'amplia', { pred: true });
   fertil(c.ovu, c.ini, { pred: true });
   // ciclos futuros
   m.proximos.forEach((p, i) => {
     const x = { pred: true, lej: i >= 6 };
+    infertil(p, x);
     banda(p.ini, p.reglaFin, 'prev', x);
     banda(p.ampliaA, p.ampliaB, 'amplia', x);
     fertil(p.ovu, p.ini, x);
@@ -354,7 +376,7 @@ function zonas(estado, m){
 }
 
 const ETIQUETA = { regla: 'regla registrada', prev: 'regla prevista', ovu: 'ovulación estimada',
-  pico: 'ventana fértil · mayor probabilidad', fertil: 'ventana fértil', amplia: 'ventana amplia' };
+  pico: 'ventana fértil · mayor probabilidad', fertil: 'ventana fértil', amplia: 'ventana amplia', infertil: 'infértil según el método del ritmo' };
 
 // Qué decir de un día cualquiera: día del ciclo y zona. null si queda fuera de lo calculable.
 function infoDia(d, estado, m, z, hoy){
@@ -514,7 +536,10 @@ if (typeof document !== 'undefined') (function(){
         '<dt>Ventana fértil</dt><dd>' + rangoTxt(c.fertilA, c.fertilB) + ' <small>mayor prob. ' + rangoTxt(c.picoA, c.ovu) + '</small></dd>' +
         '<dt>Ovulación est.</dt><dd>' + fechaTxt(c.ovu) + ' <small>día ' + (c.ovu - c.ini + 1) + '</small></dd>' +
         '<dt>Ventana amplia</dt><dd>' + rangoTxt(c.ampliaA, c.ampliaB) + '</dd>' +
+        '<dt>Ritmo: fértil</dt><dd>' + rangoTxt(c.ritmoA, c.ritmoB) + ' <small>días ' + (c.ritmoA - c.ini + 1) + '–' + (c.ritmoB - c.ini + 1) + '</small></dd>' +
+        '<dt>Infértil</dt><dd>' + ([c.infA, c.infB].filter(Boolean).map(r => rangoTxt(r[0], r[1])).join(' y ') || 'ningún día') + '</dd>' +
         '</dl>' +
+        (m.ritmoFirme ? '' : '<p class="nota" style="margin-top:10px">Ritmo provisional: el método pide al menos 6 ciclos registrados y hay ' + m.n + '.</p>') +
         (m.retraso ? '<p class="nota" style="margin-top:10px">La regla lleva ' + plural(m.retraso, 'día') + ' de retraso respecto de lo esperado. Un test de embarazo en orina ya es informativo desde el primer día de retraso.</p>' : '');
     }
 
