@@ -72,9 +72,11 @@ h1{font-size:15px;margin:0;font-weight:600;cursor:pointer;letter-spacing:.04em}
 .z{position:absolute;left:0;right:0;top:10px;bottom:10px;pointer-events:none}
 .n{position:relative;display:flex;align-items:center;justify-content:center;
   width:30px;height:30px;border-radius:50%;font-size:13px}
-/* marcas junto al número: ! marea posible, ★ intra-acción, × siembra. El halo blanco las mantiene legibles sobre cualquier banda */
+/* marcas junto al número: ! marea posible, ★ intra-acción, × siembra. Toman el color del número de su banda */
 .k{position:absolute;left:calc(50% + 10px);top:50%;transform:translateY(-58%);font-size:11px;line-height:1;font-weight:700;
-  color:var(--tinta);white-space:nowrap;pointer-events:none;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+  color:var(--tinta);white-space:nowrap;pointer-events:none}
+.pas .k{color:#9a9a94}
+.z-muda .k,.z-optima .k,.z-espora .k,.z-intra .k{color:#fff}
 .z-espora .k{left:calc(50% + 16px)}
 .m{position:absolute;top:2px;left:0;right:0;font-size:9px;line-height:9px;color:var(--tinta);font-weight:600;
   text-transform:uppercase;letter-spacing:.08em;pointer-events:none}
