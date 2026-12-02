@@ -437,16 +437,19 @@ const ETIQUETA = { muda: 'muda observada', prevista: 'muda prevista', espora: 'e
   latencia: 'latencia', profunda: 'latencia profunda' };
 
 // Barra de estado: en qué zona está hoy, cuántos días le quedan y qué zona viene después.
-const AHORA = Object.assign({}, ETIQUETA, { muda: 'en muda', prevista: 'muda prevista, sin registrar' });
+const DE_ZONA = { muda: 'de la muda', prevista: 'de la muda prevista, sin registrar', extendida: 'de siembra extendida',
+  siembra: 'de la ventana de siembra', optima: 'de siembra óptima', latencia: 'de latencia', profunda: 'de latencia profunda' };
 function estadoHoy(m, z, hoy){
   if (m.vacio) return null;
   if (m.atraso) return { t: 'atraso', etq: 'muda atrasada', sig: null, dias: m.atraso };
   const de = d => { const o = z.get(d); return o ? o.t : 'nada'; };
   const t = de(hoy);
-  let d = hoy + 1;
+  let d = hoy + 1, a = hoy;
   while (de(d) === t && d < hoy + 120) d++;
-  const st = de(d);
-  return { t, etq: t === 'nada' ? m.fase : AHORA[t], sig: st === 'nada' ? null : ETIQUETA[st], sigT: st, dias: d - hoy };
+  while (de(a - 1) === t && a > hoy - 120) a--;
+  const st = de(d), n = hoy - a + 1, dura = d - a;
+  const etq = t === 'nada' ? m.fase : t === 'espora' ? 'día de la espora estimada' : 'día ' + n + ' ' + DE_ZONA[t];
+  return { t, etq, n, dura, sig: st === 'nada' ? null : ETIQUETA[st], sigT: st, dias: d - hoy };
 }
 
 // Qué decir de un día cualquiera: día del ciclo y zona. null si queda fuera de lo calculable.
@@ -629,7 +632,8 @@ if (typeof document !== 'undefined') (function(){
       $('be-a').textContent = e.etq;
       const muda = m.faltan > 0 ? 'próxima muda en <b>' + plural(m.faltan, 'día') + '</b>' : m.faltan === 0 ? 'muda esperada <b>hoy</b>' : 'muda esperada hace ' + plural(-m.faltan, 'día');
       $('be-b').innerHTML = e.t === 'atraso' ? 'lleva <b>' + plural(e.dias, 'día') + '</b> de atraso'
-        : (e.sig ? 'sigue: ' + e.sig + ', en <b>' + plural(e.dias, 'día') + '</b> · ' : '') + muda;
+        : (e.dura > 1 && e.t !== 'nada' ? 'dura ' + plural(e.dura, 'día') + ' · ' : '') +
+          (e.sig ? 'sigue: ' + e.sig + ', en <b>' + plural(e.dias, 'día') + '</b> · ' : '') + muda;
       $('be').hidden = false;
       const cuando = m.atraso ? 'atrasada ' + plural(m.atraso, 'día')
         : m.faltan > 0 ? 'en ' + plural(m.faltan, 'día')
