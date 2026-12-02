@@ -134,6 +134,12 @@ small,.nota{color:var(--gris);font-size:12px}
 .leyenda span{display:flex;align-items:center;gap:8px}
 .leyenda i{flex:none;width:22px;height:12px;border-radius:99px;background:var(--c)}
 .leyenda i.o{width:14px;height:14px;margin:0 4px}
+.reg{width:100%;border-collapse:collapse;font-size:13px}
+.reg th{font-weight:400;color:var(--gris);text-align:left;font-size:11px;padding:0 8px 4px 0}
+.reg td{padding:0;border-top:1px solid var(--linea)}
+.reg button{display:flex;width:100%;gap:10px;align-items:baseline;border:0;background:none;padding:9px 0;text-align:left;cursor:pointer}
+.reg .f{flex:1}
+.reg .p{color:var(--naranja);font-size:11px}
 #aviso{margin-top:12px;padding:10px 12px;border:1px solid var(--naranja);border-radius:2px;font-size:12px}
 #aviso button{border:1px solid var(--tinta);border-radius:2px;background:none;padding:3px 8px;margin-left:6px;font-size:12px;cursor:pointer}
 #msj{font-size:12px;color:var(--gris);min-height:18px;margin:8px 0 0}
@@ -220,6 +226,9 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
 
       <h2>Estadísticas</h2>
       <div id="estad"></div>
+
+      <h2 id="h-reg">Registros</h2>
+      <div id="registros"></div>
 
       <h2>Archivo</h2>
       <div class="fila">
@@ -687,6 +696,24 @@ if (typeof document !== 'undefined') (function(){
       (m.dur.slice(-12).some(m.esOmitido) ? '<p class="nota" style="margin-top:10px">Hay un ciclo de casi el doble de lo normal (en naranja). Lo más probable es que falte registrar una muda en medio; no se cuenta en los cálculos. Si la recuerdas, regístrala en el calendario.</p>'
         : m.dur.slice(-12).some(m.esAtipico) ? '<p class="nota" style="margin-top:10px">En naranja: ciclos atípicos que no se cuentan en los cálculos.</p>' : '');
 
+    // lista de mudas registradas, de la más reciente a la más antigua
+    $('h-reg').textContent = 'Registros (' + m.f.length + ')';
+    if (m.vacio) $('registros').innerHTML = '<p class="nota">Aún no hay ninguno.</p>';
+    else {
+      const subidos = new Set(repo.registros);
+      let filas = '';
+      for (let i = m.f.length - 1; i >= 0; i--) {
+        const d = i < m.dur.length ? m.dur[i] : null;
+        const dur = d === null ? '<small>ciclo en curso</small>'
+          : 'ciclo de ' + d + ' d' + (m.esOmitido(d) ? ' <small style="color:var(--naranja)">¿falta una muda?</small>' : m.esAtipico(d) ? ' <small style="color:var(--naranja)">atípico</small>' : '');
+        filas += '<tr><td><button data-acc="ver" data-d="' + m.f[i] + '"><span class="f">' + fechaTxt(m.f[i], true) + '</span><span>' + dur + '</span>' +
+          (subidos.has(aISO(m.f[i])) ? '' : '<span class="p">sin subir</span>') + '</button></td></tr>';
+      }
+      const borrados = repo.registros.filter(r => !estado.registros.includes(r)).length;
+      $('registros').innerHTML = '<table class="reg"><tbody>' + filas + '</tbody></table>' +
+        '<p class="nota" style="margin-top:8px">Toca un registro para verlo en el calendario' + (borrados ? '. ' + plural(borrados, 'registro') + ' del repo borrado aquí, sin subir' : '') + '.</p>';
+    }
+
     const pend = !igual(estado, repo);
     $('fuente').textContent = pend ? '● cambios sin subir' : hayRepo ? ARCHIVO : 'sin ' + ARCHIVO;
     $('fuente').style.color = pend ? 'var(--naranja)' : '';
@@ -716,6 +743,7 @@ if (typeof document !== 'undefined') (function(){
     datos(){ $('panel').classList.add('abierto'); },
     cerrar(){ $('panel').classList.remove('abierto'); },
     'cerrar-det'(){ sel = null; pintarCal(); pintarDetalle(); },
+    ver(b){ sel = +b.dataset.d; $('panel').classList.remove('abierto'); irA(sel, true); pintarCal(); pintarDetalle(); },
     registrar(){
       if (sel === null || sel > HOY) return;
       const iso = aISO(sel);
@@ -752,7 +780,7 @@ if (typeof document !== 'undefined') (function(){
   };
   document.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('[data-acc]') : null;
-    if (b && ACC[b.dataset.acc]) { ACC[b.dataset.acc](); return; }
+    if (b && ACC[b.dataset.acc]) { ACC[b.dataset.acc](b); return; }
     const c = e.target.closest ? e.target.closest('.d') : null;
     if (c) { sel = +c.dataset.d; pintarCal(); pintarDetalle(); }
   });
