@@ -245,7 +245,7 @@ input[type=number]{width:72px;border:1px solid var(--tinta);border-radius:2px;pa
           <dt>Muda observada</dt>
           <dd>Inicio de ciclo registrado a mano. Es el único dato que se ingresa; todo lo demás se calcula a partir de las mudas observadas.</dd>
           <dt>Muda prevista</dt>
-          <dd>Inicio esperado de los ciclos siguientes: última muda observada más la mediana de los últimos 12 ciclos (28 días mientras no haya ciclos completos). Los ciclos de menos de 15 o más de 60 días se consideran atípicos y no cuentan. Se proyectan 12 ciclos; del séptimo en adelante se dibujan más tenues porque la incertidumbre se acumula.</dd>
+          <dd>Inicio esperado de los ciclos siguientes: última muda observada más la mediana de los últimos 12 ciclos (28 días mientras no haya ciclos completos). Los ciclos de menos de 15 o más de 60 días se consideran atípicos y no cuentan; tampoco los que pasan de 1,6 veces la mediana, porque casi siempre significan que faltó registrar una muda en medio. Se proyectan 12 ciclos; del séptimo en adelante se dibujan más tenues porque la incertidumbre se acumula.</dd>
           <dt>Muda atrasada</dt>
           <dd>La muda prevista no llegó dentro del rango esperado (el que va del ciclo más corto al más largo observados).</dd>
           <dt>Espora estimada</dt>
@@ -367,10 +367,15 @@ function modelo(estado, hoy){
   const f = estado.registros.map(aNum);
   const dur = [];                                            // duración de cada ciclo cerrado
   for (let i = 1; i < f.length; i++) dur.push(f[i] - f[i - 1]);
-  const esAtipico = d => d < 15 || d > 60;
+  // No cuentan los ciclos de menos de 15 o más de 60 días, ni (habiendo al menos 3 para comparar) los que
+  // pasan de 1,6 veces la mediana: casi siempre son dos ciclos pegados porque faltó registrar una muda.
+  const previos = dur.filter(d => d >= 15 && d <= 60).slice(-12);
+  const base = previos.length >= 3 ? mediana(previos) : null;
+  const esOmitido = d => base !== null && d >= 15 && d <= 60 && d > 1.6 * base;
+  const esAtipico = d => d < 15 || d > 60 || esOmitido(d);
   const validos = dur.filter(d => !esAtipico(d)).slice(-12);
   const n = validos.length;
-  const m = { f, dur, esAtipico, n, vacio: f.length === 0 };
+  const m = { f, dur, esAtipico, esOmitido, n, vacio: f.length === 0 };
   m.L = n ? Math.round(mediana(validos)) : 28;
   m.min = n ? Math.min(...validos) : m.L;
   m.max = n ? Math.max(...validos) : m.L;
@@ -678,7 +683,9 @@ if (typeof document !== 'undefined') (function(){
         'irregular <small>variación > 9 d</small>') + '</dd>' +
       '<dt>Frecuencia</dt><dd>' + m.frecuencia + '</dd>' +
       '<dt>Tramo fijo</dt><dd>' + (m.tramoFijo === null ? 'faltan datos' : m.tramoFijo ? 'aplicable <small>siembra en los días 8–19</small>' : 'no aplicable <small>ciclos fuera de 26–32 d</small>') + '</dd>' +
-      '</dl>';
+      '</dl>' +
+      (m.dur.slice(-12).some(m.esOmitido) ? '<p class="nota" style="margin-top:10px">Hay un ciclo de casi el doble de lo normal (en naranja). Lo más probable es que falte registrar una muda en medio; no se cuenta en los cálculos. Si la recuerdas, regístrala en el calendario.</p>'
+        : m.dur.slice(-12).some(m.esAtipico) ? '<p class="nota" style="margin-top:10px">En naranja: ciclos atípicos que no se cuentan en los cálculos.</p>' : '');
 
     const pend = !igual(estado, repo);
     $('fuente').textContent = pend ? '● cambios sin subir' : hayRepo ? ARCHIVO : 'sin ' + ARCHIVO;
